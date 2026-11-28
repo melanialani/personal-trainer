@@ -147,3 +147,6 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# Test runs (reports worth keeping go to docs/test-reports)
+test-output/
