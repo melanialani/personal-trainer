@@ -12,6 +12,7 @@ const summarize = (data: AppData): { label: string; value: string }[] => [
   { label: 'Workout plan', value: data.workoutPlan ? 'Yes' : 'None' },
   { label: 'Fasts logged', value: formatNumber(data.fasting.sessions.length) },
   { label: 'Periods logged', value: formatNumber(data.periods.length) },
+  { label: 'Journal pages', value: formatNumber(data.journal.length) },
   { label: 'Children', value: formatNumber(data.parenting.children.length) },
   { label: 'Bible highlights & notes', value: formatNumber(Object.keys(data.bible.notes).length) },
 ];

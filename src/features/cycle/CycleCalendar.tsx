@@ -1,11 +1,15 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
+import { MOODS } from '../../data/journal';
 import type { CycleDayKind } from '../../lib/cycle';
 import { WEEKDAY_SHORT, addDays, addMonths, formatDate, formatMonthYear, parseDateKey, startOfMonth, startOfWeek, todayKey } from '../../lib/date';
 import { IconButton } from '../../shared/components/Button';
+import type { JournalEntry } from '../../types';
 
 interface CycleCalendarProps {
   days: Map<string, CycleDayKind>;
+  /** Journal pages by date: the day shows its mood emoji (or a dot when there is no mood). */
+  journal?: Map<string, JournalEntry>;
   onSelectDay: (day: string) => void;
 }
 
@@ -21,8 +25,11 @@ const LEGEND: { kind: CycleDayKind; label: string }[] = [
   { kind: 'predicted', label: 'Predicted' },
 ];
 
-/** Month grid (Monday first). Tapping a day opens the period form for it. */
-export const CycleCalendar = ({ days, onSelectDay }: CycleCalendarProps) => {
+/**
+ * Month grid (Monday first), shared by Cycle and Journal: period days (logged, estimated, predicted) plus the journal
+ * mood of each day. The page decides what tapping a day does.
+ */
+export const CycleCalendar = ({ days, journal, onSelectDay }: CycleCalendarProps) => {
   const today = todayKey();
   const [month, setMonth] = useState(() => startOfMonth(today));
   const gridStart = startOfWeek(month);
@@ -51,6 +58,8 @@ export const CycleCalendar = ({ days, onSelectDay }: CycleCalendarProps) => {
         ))}
         {cells.map((day) => {
           const kind = days.get(day);
+          const entry = journal?.get(day);
+          const mood = entry?.mood ? MOODS.find((item) => item.value === entry.mood) : undefined;
           const isOtherMonth = day < month || day >= nextMonth;
           const isToday = day === today;
           return (
@@ -58,12 +67,20 @@ export const CycleCalendar = ({ days, onSelectDay }: CycleCalendarProps) => {
               key={day}
               type="button"
               onClick={() => onSelectDay(day)}
-              aria-label={`${formatDate(day)}${kind ? ` — ${LEGEND.find((item) => item.kind === kind)?.label}` : ''}`}
-              className={`flex aspect-square items-center justify-center rounded-lg text-sm tabular-nums transition-colors ${
+              aria-label={`${formatDate(day)}${kind ? ` — ${LEGEND.find((item) => item.kind === kind)?.label}` : ''}${
+                entry ? ` — journal${mood ? `: ${mood.label}` : ''}` : ''
+              }`}
+              className={`relative flex aspect-square flex-col items-center justify-center rounded-lg text-sm leading-none tabular-nums transition-colors ${
                 kind ? KIND_CLASSES[kind] : 'text-slate-700 hover:bg-slate-100'
               } ${isOtherMonth ? 'opacity-40' : ''} ${isToday ? 'ring-2 ring-brand-500' : ''}`}
             >
               {parseDateKey(day).getDate()}
+              {mood && (
+                <span className="mt-0.5 text-[11px]" aria-hidden="true">
+                  {mood.emoji}
+                </span>
+              )}
+              {entry && !mood && <span className="mt-1 h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />}
             </button>
           );
         })}
@@ -75,6 +92,12 @@ export const CycleCalendar = ({ days, onSelectDay }: CycleCalendarProps) => {
             {item.label}
           </span>
         ))}
+        {journal && (
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true">🙂</span>
+            Journal mood
+          </span>
+        )}
         <span className="inline-flex items-center gap-1.5">
           <span className="h-3.5 w-3.5 rounded ring-2 ring-brand-500" />
           Today

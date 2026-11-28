@@ -5,6 +5,9 @@ import {
   BookMarked,
   BookOpenText,
   Calculator,
+  CalendarDays,
+  Feather,
+  PenLine,
   CalendarHeart,
   Church,
   Dumbbell,
@@ -36,7 +39,7 @@ export interface NavItem {
 }
 
 /** Also the `data-accent` value: each module has its own color (index.css). */
-export type NavGroupId = 'fitness' | 'food' | 'health' | 'parenting' | 'spiritual';
+export type NavGroupId = 'fitness' | 'food' | 'health' | 'journal' | 'parenting' | 'spiritual';
 
 export interface NavGroup {
   id: NavGroupId;
@@ -90,6 +93,17 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { path: '/cycle', label: 'Cycle', shortLabel: 'Cycle', icon: CalendarHeart },
       { path: '/medicine', label: 'Medicine Guide', shortLabel: 'Medicine', icon: Pill },
+    ],
+  },
+  {
+    id: 'journal',
+    label: 'Journal',
+    shortLabel: 'Journal',
+    description: 'Daily mood, reflection, period and commitments',
+    icon: Feather,
+    items: [
+      { path: '/journal', label: 'Today', shortLabel: 'Today', icon: PenLine },
+      { path: '/journal/history', label: 'Calendar & History', shortLabel: 'History', icon: CalendarDays },
     ],
   },
   {

@@ -10,6 +10,8 @@ import { GrowthPage } from './features/parenting/GrowthPage';
 import { ImmunizationPage } from './features/parenting/ImmunizationPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { ModulePickerPage } from './features/home/ModulePickerPage';
+import { JournalHistoryPage } from './features/journal/JournalHistoryPage';
+import { JournalTodayPage } from './features/journal/JournalTodayPage';
 import { DiaryPage } from './features/diary/DiaryPage';
 import { LookupPage } from './features/lookup/LookupPage';
 import { MedicinePage } from './features/medicine/MedicinePage';
@@ -46,6 +48,8 @@ export const App = () => (
               <Route path="fasting" element={<FastingPage />} />
               <Route path="cycle" element={<CyclePage />} />
               <Route path="diet-guide" element={<DietGuidePage />} />
+              <Route path="journal" element={<JournalTodayPage />} />
+              <Route path="journal/history" element={<JournalHistoryPage />} />
               <Route path="children" element={<ChildrenPage />} />
               <Route path="development" element={<DevelopmentPage />} />
               <Route path="immunization" element={<ImmunizationPage />} />

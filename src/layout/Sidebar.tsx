@@ -7,6 +7,7 @@ import { HOME_PATH, NAV_GROUPS, SETTINGS_ITEM, type NavGroup, type NavItem } fro
 const SidebarLink = ({ path, label, icon: Icon }: NavItem) => (
   <NavLink
     to={path}
+    end
     className={({ isActive }) =>
       `group relative flex items-center gap-3 rounded-lg px-3 py-[5px] text-sm font-medium transition-colors ${
         isActive ? 'bg-brand-50 text-brand-700 dark:text-brand-300' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'

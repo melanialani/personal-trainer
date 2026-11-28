@@ -12,6 +12,8 @@ export const ROUTES = [
   '/medicine',
   '/fasting',
   '/cycle',
+  '/journal',
+  '/journal/history',
   '/diet-guide',
   '/children',
   '/development',

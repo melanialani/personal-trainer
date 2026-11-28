@@ -36,6 +36,7 @@ export const CyclePage = () => {
   const ascending = useMemo(() => sortByDateAsc(data.periods), [data.periods]);
   const history = useMemo(() => [...ascending].reverse(), [ascending]);
   const latest = ascending[ascending.length - 1];
+  const journalByDate = useMemo(() => new Map(data.journal.map((entry) => [entry.date, entry])), [data.journal]);
 
   const handleSelectDay = (day: string) => {
     const covering = periodCovering(data.periods, day, stats.averagePeriod);
@@ -128,7 +129,10 @@ export const CyclePage = () => {
 
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Card title="Calendar" icon={<CalendarDays />} subtitle="Tap a day to log or edit a period.">
-          <CycleCalendar days={calendarDays} onSelectDay={handleSelectDay} />
+          <CycleCalendar days={calendarDays} journal={journalByDate} onSelectDay={handleSelectDay} />
+          <p className="mt-3 text-xs text-slate-500">
+            Moods come from your <TextLink to="/journal/history">Journal</TextLink>; period days marked there show here too.
+          </p>
         </Card>
         <Card title="Good to know" icon={<Lightbulb />} tone="amber">
           <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-700">

@@ -3,6 +3,19 @@
 Versions follow `MAJOR.MINOR.PATCH` (package.json `version`, shown in Data & Settings and in backup files).
 Each release has a test report in `docs/test-reports/v<version>/`.
 
+## 1.3.0 — 2026-11-28
+### Journal (new module)
+- **Today**: one page per day with mood (5 faces) and feelings; period Yes/No, flow and PMS symptoms; weight; writing
+  prompts taken word for word from the night prayer "Doa Malam: Bicara dengan Tuhan" plus "what happened",
+  reflection, sins of the day, what I can improve, "Permohonanku hari ini" and "what I need to remember";
+  commitments with a date that stay listed until ticked off. Saves itself as you type.
+- **Voice typing** on every question (Web Speech API, Indonesian).
+- **Pray it**: the night prayer filled with the day's answers and request.
+- **Questions**: hide the prompts you do not use.
+- **Calendar & History**: the calendar shared with Cycle (period days and moods on both), search, open commitments.
+- Period days marked in the journal go to the Cycle log and weight goes to the Weight log (one source each).
+- Journal data is part of the backup (`journal`, `journalPrefs`; older backups get empty defaults).
+
 ## 1.2.0 — 2026-11-28
 ### Navigation
 - Home is a **module picker** (Fitness, Food & Diet, Health, Parenting, Spiritual Guide) with "Continue where you

@@ -8,6 +8,11 @@ import type {
   FastingSession,
   FastingState,
   FoodItem,
+  JournalCommitment,
+  JournalEntry,
+  JournalPrefs,
+  MoodLevel,
+  PeriodFlow,
   FoodLogEntry,
   MealPlan,
   ParentingState,
@@ -51,6 +56,8 @@ export const createEmptyData = (): AppData => ({
   parenting: { children: [], activeChildId: '' },
   fasting: { targetHours: DEFAULT_FASTING_HOURS, sessions: [] },
   periods: [],
+  journal: [],
+  journalPrefs: { hiddenPrompts: [] },
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -202,6 +209,42 @@ const isFoodItem = (item: Record<string, unknown>) => typeof item.id === 'string
 const normalizeMealPlan = (raw: unknown): MealPlan | null =>
   isRecord(raw) && Array.isArray(raw.days) && raw.days.every(isRecord) ? (raw as unknown as MealPlan) : null;
 
+const isMood = (value: unknown): value is MoodLevel => value === 1 || value === 2 || value === 3 || value === 4 || value === 5;
+const isFlow = (value: unknown): value is PeriodFlow => value === 'light' || value === 'medium' || value === 'heavy';
+const pickStrings = (raw: unknown): string[] => (Array.isArray(raw) ? raw.filter((item): item is string => typeof item === 'string') : []);
+
+const normalizeCommitment = (raw: unknown): JournalCommitment | null => {
+  if (!isRecord(raw) || typeof raw.id !== 'string' || typeof raw.text !== 'string') return null;
+  return {
+    id: raw.id,
+    text: raw.text,
+    dueDate: isDateKey(raw.dueDate) ? raw.dueDate : undefined,
+    doneDate: isDateKey(raw.doneDate) ? raw.doneDate : undefined,
+  };
+};
+
+const normalizeJournalEntry = (raw: unknown): JournalEntry | null => {
+  if (!isRecord(raw) || typeof raw.id !== 'string' || !isDateKey(raw.date)) return null;
+  const answers: Record<string, string> = {};
+  if (isRecord(raw.answers)) Object.entries(raw.answers).forEach(([key, value]) => typeof value === 'string' && (answers[key] = value));
+  return {
+    id: raw.id,
+    date: raw.date,
+    mood: isMood(raw.mood) ? raw.mood : undefined,
+    feelings: pickStrings(raw.feelings),
+    symptoms: pickStrings(raw.symptoms),
+    flow: isFlow(raw.flow) ? raw.flow : undefined,
+    answers,
+    commitments: Array.isArray(raw.commitments) ? raw.commitments.map(normalizeCommitment).filter((item): item is JournalCommitment => item !== null) : [],
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : '',
+  };
+};
+
+const normalizeJournal = (raw: unknown): JournalEntry[] =>
+  Array.isArray(raw) ? raw.map(normalizeJournalEntry).filter((entry): entry is JournalEntry => entry !== null) : [];
+
+const normalizeJournalPrefs = (raw: unknown): JournalPrefs => ({ hiddenPrompts: isRecord(raw) ? pickStrings(raw.hiddenPrompts) : [] });
+
 /**
  * Fills missing fields with defaults and drops malformed records, so older, partial or hand-edited data keeps
  * working. Every record the app itself writes must pass unchanged (covered by storage.test.ts).
@@ -224,6 +267,8 @@ export const normalizeData = (raw: unknown): AppData => {
     parenting: normalizeParenting(raw.parenting),
     fasting: normalizeFasting(raw.fasting),
     periods: normalizePeriods(raw.periods),
+    journal: normalizeJournal(raw.journal),
+    journalPrefs: normalizeJournalPrefs(raw.journalPrefs),
   };
 };
 
@@ -239,7 +284,8 @@ export const hasUserData = (data: AppData): boolean =>
   Object.keys(data.bible.notes).length > 0 ||
   data.parenting.children.length > 0 ||
   data.fasting.sessions.length > 0 ||
-  data.periods.length > 0;
+  data.periods.length > 0 ||
+  data.journal.length > 0;
 
 /** Size of the data as stored (UTF-8 bytes of its JSON). */
 export const dataSizeBytes = (data: AppData): number => new Blob([JSON.stringify(data)]).size;

@@ -161,6 +161,22 @@ input[type='number'] {
   --grad-strong-from: #be185d;
   --grad-strong-to: #7e22ce;
 }
+[data-accent='journal'] {
+  --color-brand-50: #fffbeb;
+  --color-brand-100: #fef3c7;
+  --color-brand-200: #fde68a;
+  --color-brand-300: #fcd34d;
+  --color-brand-400: #fbbf24;
+  --color-brand-500: #f59e0b;
+  --color-brand-600: #d97706;
+  --color-brand-700: #b45309;
+  --color-brand-800: #92400e;
+  --color-brand-ink: #b45309;
+  --grad-from: #f59e0b;
+  --grad-to: #ec4899;
+  --grad-strong-from: #b45309;
+  --grad-strong-to: #9d174d;
+}
 [data-accent='parenting'] {
   --color-brand-50: #f0f9ff;
   --color-brand-100: #e0f2fe;
@@ -213,6 +229,13 @@ input[type='number'] {
   --color-brand-100: #521a39;
   --color-brand-200: #74224f;
   --color-brand-ink: #f472b6;
+}
+.dark[data-accent='journal'],
+.dark [data-accent='journal'] {
+  --color-brand-50: #33240a;
+  --color-brand-100: #47310c;
+  --color-brand-200: #6a4510;
+  --color-brand-ink: #fbbf24;
 }
 .dark[data-accent='parenting'],
 .dark [data-accent='parenting'] {

@@ -14,6 +14,8 @@
 | `/fasting` | `features/fasting` | Intermittent fasting timer (presets 12:12 … OMAD), past-fast log, 7-day summary (count, average, on target, streak, binge flags), OMAD / binge / late-period notices |
 | `/cycle` | `features/cycle` | Period log, month calendar (logged, estimated end, predicted), cycle day, next period, average cycle/period, ACOG/FIGO flags |
 | `/diet-guide` | `features/diet` | Diet guides from `data/dietGuides.ts` (water vs fat, plateau, IF, OMAD, water before meals, drinks, psyllium, protein milk, slimming herbs, late period) with topic chips and search |
+| `/journal` | `features/journal` | Journal page per day (`?date=`): mood + feelings, period Yes/No + flow + PMS symptoms, weight, writing prompts with voice typing, commitments, "Pray it" (night prayer filled with the answers), question settings |
+| `/journal/history` | `features/journal` | Calendar shared with Cycle (period days + moods), searchable list of pages, open commitments |
 | `/children` | `features/parenting` | Children list (add/edit/delete), per-child summary: stage, vaccines due, vitamin A / deworming, growth status |
 | `/development` | `features/parenting` | Stage picker 0–18 years: CDC milestones checklist (ticked per child), red flags, parenting guide (focus, daily life, tips, do & don't + why, sleep/screen/food) |
 | `/immunization` | `features/parenting` | IDAI 2024 vaccine schedule 0–18 years with per-dose status and dates; vitamin K, vitamin A rounds, deworming, iron, vitamin D, routine checks |
@@ -29,7 +31,7 @@
 ## Navigation
 - `/` is the module picker (`features/home/ModulePickerPage.tsx`): one card per module, plus "Continue where you
   left off". The Fitness dashboard lives at `/dashboard`. Unknown routes redirect to `/`.
-- `layout/navItems.ts` defines the modules (`NAV_GROUPS`): Fitness, Food & Diet, Health, Parenting, Spiritual Guide.
+- `layout/navItems.ts` defines the modules (`NAV_GROUPS`): Fitness, Food & Diet, Health, Journal, Parenting, Spiritual Guide.
   The group id is also its `data-accent` color. Keep ≤ 5 pages per module (phone bottom bar).
 - Inside a module there is one menu: phone bottom bar (`BottomNav`) / desktop sidebar (`Sidebar`, current module only).
   The phone header (`MobileHeader`) is not a menu: "Modules" (back to the picker), the module name, Settings, theme.
@@ -37,7 +39,7 @@
   last module in localStorage `fitplan:nav` (per device, not in backups).
 - **Back button**: anything that feels like a new screen has its own URL, so the browser Back button returns exactly
   to the previous view. Use the hooks in `shared/hooks/useUrlState.ts`:
-  - `useUrlModal(key)` for detail modals (`?med=`, `?prayer=`, `?saint=`, `?exercise=`, `?topic=`, `?food=`): opening
+  - `useUrlModal(key)` for detail modals (`?med=`, `?prayer=`, `?saint=`, `?exercise=`, `?topic=`, `?food=`, `?pray=`, `?questions=`): opening
     pushes a history entry; × / Back pops it; a modal opened from a shared link closes by removing the query.
   - `useUrlTab(key, tabs, default)` for page tabs (push; the default tab is left out of the URL).
   - `useUrlParam` / `useUrlFilters` for search boxes and filters (replace, so Back leaves the page instead of
@@ -102,6 +104,20 @@ plus the user's excluded keywords.
   `data/cycle.ts` (ACOG CO 651, FIGO 2018). Predictions are calendar averages only (no fertile window).
 - Diet guides: `data/dietGuides.ts` (Indonesian, sources in the file header), shown by `features/diet/DietGuidePage.tsx`.
 
+## Journal
+- Data: `AppData.journal` = `JournalEntry[]` (one per date: `mood` 1–5, `feelings`, `symptoms`, `flow`, `answers`
+  prompt id → text, `commitments` with optional `dueDate` / `doneDate`) and `AppData.journalPrefs.hiddenPrompts`.
+  Prompt, feeling and symptom ids in `data/journal.ts` are stored in user data: never rename them.
+- One source of truth: period days are written to `periods` (`lib/journal.ts` `setPeriodDay`: extend / join / trim
+  ranges; a middle day of a logged period is edited on the Cycle page) and weight to `weights` (one per date). Cycle and
+  Journal use the same calendar (`features/cycle/CycleCalendar.tsx`, `journal` prop adds the mood emoji).
+- `features/journal/useJournalDay.ts` keeps the day as a draft and saves 0.5 s after the last change (and at once when the
+  day changes or the page closes); empty pages are not stored (`putEntry`).
+- "Pray it" fills the six blanks of the personal prayer `doa-malam-bicara-dengan-tuhan` in `NIGHT_PRAYER_BLANKS` order and
+  adds "Permohonanku" before "Amin." (`fillNightPrayer`).
+- Voice typing: `shared/hooks/useDictation.ts` (Web Speech API, `id-ID`, needs internet; Chrome/Edge/Safari, not Firefox,
+  where the mic button hides) used by `shared/components/DictationTextArea.tsx`. No audio is stored.
+
 ## Parenting
 - Data: `AppData.parenting` = `{ children: Child[], activeChildId }`. A child holds `measurements`, `vaccines`
   (dose id → date given; repeat doses use `<vaccineId>-repeat-<date>`), `supplements` (log entries) and `milestones`
@@ -127,8 +143,8 @@ plus the user's excluded keywords.
 - Text must meet WCAG AA (4.5:1) in both themes.
 
 ## Colors & UI conventions
-- Module accents: each module has a color (Fitness emerald, Food & Diet orange, Health pink, Parenting sky,
-  Spiritual violet). `AppLayout` sets `data-accent="<group id>"` on `<html>`; `index.css` remaps the whole
+- Module accents: each module has a color (Fitness emerald, Food & Diet orange, Health pink, Journal amber,
+  Parenting sky, Spiritual violet). `AppLayout` sets `data-accent="<group id>"` on `<html>`; `index.css` remaps the whole
   `brand-*` scale (plus `brand-ink`, `--grad-from/--grad-to`) under it, light and dark. So `brand-*` classes and
   `COLORS.brand*` always mean "this module's color". Sidebar groups and header group pills set their own `data-accent`.
   White text only on `brand-700`/`-800` (≥ 4.5:1 in every accent). Gradients (`bg-accent-gradient`) are for icons

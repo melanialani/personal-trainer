@@ -46,5 +46,24 @@ export const buildFullData = (): AppData => {
       { id: 'p-1', date: '2026-10-03', endDate: '2026-10-08', note: 'Kram hari 1' },
       { id: 'p-2', date: '2026-11-01' },
     ],
+    journal: [
+      {
+        id: 'j-1',
+        date: '2026-11-01',
+        mood: 2,
+        feelings: ['tired', 'grateful'],
+        symptoms: ['cramps'],
+        flow: 'heavy',
+        answers: { feeling: 'lelah', grateful: 'anakku sehat', sins: 'tidak sabar', request: 'kesehatan ibu' },
+        commitments: [
+          { id: 'c-1', text: 'Minta maaf ke kakak', dueDate: '2026-11-02', doneDate: '2026-11-02' },
+          { id: 'c-2', text: 'Doa rosario', dueDate: '2026-11-08' },
+          { id: 'c-3', text: 'Olahraga pagi' },
+        ],
+        updatedAt: '2026-11-01T21:00:00.000Z',
+      },
+      { id: 'j-2', date: '2026-11-02', mood: 5, feelings: [], symptoms: [], answers: { happened: 'Hari yang baik' }, commitments: [], updatedAt: '2026-11-02T21:00:00.000Z' },
+    ],
+    journalPrefs: { hiddenPrompts: ['reflection'] },
   };
 };

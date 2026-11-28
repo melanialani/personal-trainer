@@ -22,6 +22,7 @@ export const BottomNav = ({ group, isHidden }: BottomNavProps) => {
           <NavLink
             key={path}
             to={path}
+            end
             className={({ isActive }) =>
               `flex flex-col items-center gap-0.5 py-1.5 text-[11px] font-semibold ${isActive ? 'text-brand-700 dark:text-brand-300' : 'text-slate-500'}`
             }
