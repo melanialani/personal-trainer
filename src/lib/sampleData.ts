@@ -22,7 +22,6 @@ const SAMPLE_PROFILE: Profile = {
   dietPreference: 'none',
   isHalal: true,
   excludedKeywords: [],
-  waterTargetMl: 2000,
   workout: { level: 'beginner', equipment: ['dumbbell', 'resistance_band'], daysPerWeek: 3, minutesPerSession: 45, isCustomSchedule: false, hasMat: true, hasFurniture: true, levelSince: '' },
 };
 
@@ -83,18 +82,12 @@ export const buildSampleData = (): AppData => {
     });
   }
 
-  const water: Record<string, number> = {};
-  for (let day = 0; day < 14; day += 1) {
-    water[addDays(today, -day)] = day === 0 ? 1000 : 1500 + ((day * 250) % 1000);
-  }
-
   return {
     ...createEmptyData(),
     profile: SAMPLE_PROFILE,
     weights,
     foodLog,
     workoutLog,
-    water,
     favoriteFoodIds: ['oatmeal', 'chicken-breast', 'egg-boiled', 'banana', 'tempe-bacem'],
     mealPlan: generateMealPlan(SAMPLE_PROFILE, targets.kcal, today, []),
     workoutPlan: generateWorkoutPlan(assessTrainingForProfile(SAMPLE_PROFILE, weights, workoutLog), SAMPLE_PROFILE.goal),

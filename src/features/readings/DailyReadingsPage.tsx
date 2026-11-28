@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { BIBLE_VERSIONS } from '../../data/bibleBooks';
 import type { LectionaryReading } from '../../data/lectionary';
 import { getBook, tbChapterUrl, toRefParam } from '../../lib/bible';
-import { addDays, parseDateKey, todayKey } from '../../lib/date';
+import { addDays, isDateKey, todayKey } from '../../lib/date';
 import { loadDayReadings, readingLabels, type DayReadings } from '../../lib/lectionary';
 import {
   COLOR_LABELS,
@@ -50,7 +50,7 @@ const COLOR_SWATCH: Record<LiturgicalColor, string> = {
 
 const READING_TONES: Tone[] = ['violet', 'sky', 'teal', 'amber', 'rose', 'indigo', 'emerald', 'orange', 'pink'];
 
-const isValidDate = (value: string | null): value is string => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(parseDateKey(value).getTime());
+const isValidDate = (value: string | null): value is string => isDateKey(value);
 
 type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; readings: DayReadings };
 

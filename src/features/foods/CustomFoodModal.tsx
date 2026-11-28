@@ -71,8 +71,11 @@ export const CustomFoodModal = ({ isOpen, food, initialName, onClose, onSaved }:
     name: !draft.name.trim() ? 'Name is required' : '',
     servingGrams: draft.servingGrams === '' || draft.servingGrams <= 0 ? 'Required' : '',
     kcal: draft.kcal === '' || draft.kcal < 0 ? 'Required' : '',
+    protein: draft.protein !== '' && draft.protein < 0 ? 'Cannot be negative' : '',
+    carbs: draft.carbs !== '' && draft.carbs < 0 ? 'Cannot be negative' : '',
+    fat: draft.fat !== '' && draft.fat < 0 ? 'Cannot be negative' : '',
   };
-  const isValid = !errors.name && !errors.servingGrams && !errors.kcal;
+  const isValid = Object.values(errors).every((message) => !message);
   const show = (message: string) => (hasSubmitted ? message || undefined : undefined);
 
   // Suggest calories from macros when the label only lists macros.
@@ -135,13 +138,13 @@ export const CustomFoodModal = ({ isOpen, food, initialName, onClose, onSaved }:
         >
           <NumberInput value={draft.kcal} min={0} onValueChange={(v) => set('kcal', v)} suffix="kcal" />
         </Field>
-        <Field label="Protein">
+        <Field label="Protein" error={show(errors.protein)}>
           <NumberInput value={draft.protein} min={0} step={0.1} onValueChange={(v) => set('protein', v)} suffix="g" />
         </Field>
-        <Field label="Carbs">
+        <Field label="Carbs" error={show(errors.carbs)}>
           <NumberInput value={draft.carbs} min={0} step={0.1} onValueChange={(v) => set('carbs', v)} suffix="g" />
         </Field>
-        <Field label="Fat">
+        <Field label="Fat" error={show(errors.fat)}>
           <NumberInput value={draft.fat} min={0} step={0.1} onValueChange={(v) => set('fat', v)} suffix="g" />
         </Field>
         <div className="sm:col-span-2">

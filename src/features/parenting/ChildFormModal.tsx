@@ -75,7 +75,7 @@ export const ChildFormModal = ({ isOpen, child, onClose }: ChildFormModalProps) 
         <Field label="Name or nickname">
           <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Kenzo" autoFocus maxLength={40} />
         </Field>
-        <Field label="Sex" hint="Growth standards differ for boys and girls.">
+        <Field isGroup label="Sex" hint="Growth standards differ for boys and girls.">
           <Segmented value={sex} options={CHILD_SEX_OPTIONS} onChange={setSex} />
         </Field>
         <Field label="Birth date" error={birthDate && birthDate > today ? 'Birth date cannot be in the future.' : undefined}>

@@ -50,7 +50,7 @@ export const BmiPage = () => {
             <Segmented value={mode} options={MODE_OPTIONS} onChange={setMode} />
             {mode === 'child' && (
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Sex" className="col-span-2">
+                <Field isGroup label="Sex" className="col-span-2">
                   <Segmented value={sex} options={CHILD_SEX_OPTIONS} onChange={setSex} />
                 </Field>
                 <Field label="Age (years)">

@@ -193,7 +193,7 @@ const ReferenceRanges = ({ defaultSex, highlightMonths }: ReferenceRangesProps) 
         subtitle="WHO Child Growth Standards 2006 (0–5 years) · WHO Growth Reference 2007 (5–18 years)"
       >
         <div className="mb-4 grid gap-3 sm:grid-cols-2">
-          <Field label="Sex">
+          <Field isGroup label="Sex">
             <Segmented value={sex} options={SEX_OPTIONS} onChange={setSex} />
           </Field>
           <Field label="Indicator">

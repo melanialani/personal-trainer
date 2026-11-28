@@ -1,6 +1,7 @@
+import { todayKey } from '../../lib/date';
 import type { Profile } from '../../types';
 
-type NumericKey = 'heightCm' | 'startWeightKg' | 'targetWeightKg' | 'weeklyRateKg' | 'waterTargetMl';
+type NumericKey = 'heightCm' | 'startWeightKg' | 'targetWeightKg' | 'weeklyRateKg';
 
 export type ProfileDraft = Omit<Profile, NumericKey | 'excludedKeywords'> & {
   [K in NumericKey]: number | '';
@@ -20,7 +21,6 @@ export const DEFAULT_DRAFT: ProfileDraft = {
   dietPreference: 'none',
   isHalal: true,
   excludedKeywords: '',
-  waterTargetMl: 2000,
   workout: { level: 'beginner', equipment: [], daysPerWeek: 3, minutesPerSession: 45, isCustomSchedule: false, hasMat: true, hasFurniture: true, levelSince: '' },
 };
 
@@ -42,8 +42,8 @@ export const validateDraft = (draft: ProfileDraft): DraftErrors => {
     if (draft.goal === 'gain' && draft.targetWeightKg <= draft.startWeightKg) errors.targetWeightKg = 'Target must be above your current weight to gain weight';
   }
   if (draft.weeklyRateKg === '' || draft.weeklyRateKg < 0 || draft.weeklyRateKg > 1.5) errors.weeklyRateKg = 'Use 0 – 1.5 kg per week';
-  if (draft.waterTargetMl === '' || draft.waterTargetMl < 500) errors.waterTargetMl = 'At least 500 ml';
   if (!draft.birthDate) errors.birthDate = 'Birth date is required';
+  else if (draft.birthDate > todayKey()) errors.birthDate = 'Birth date cannot be in the future';
   return errors;
 };
 
@@ -55,7 +55,6 @@ export const draftToProfile = (draft: ProfileDraft): Profile => ({
   startWeightKg: Number(draft.startWeightKg),
   targetWeightKg: Number(draft.targetWeightKg),
   weeklyRateKg: draft.goal === 'maintain' ? 0 : Number(draft.weeklyRateKg),
-  waterTargetMl: Number(draft.waterTargetMl),
   excludedKeywords: draft.excludedKeywords
     .split(',')
     .map((keyword) => keyword.trim().toLowerCase())

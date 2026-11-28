@@ -21,7 +21,7 @@ import { DaySummaryCard } from '../diary/DaySummaryCard';
 import { useDaySummary } from '../diary/useDaySummary';
 import { AddFoodModal } from '../foods/AddFoodModal';
 import { useLogPlannedMeals } from '../meal-plan/useLogPlannedMeals';
-import { WaterTracker } from '../water/WaterTracker';
+import { WaterReminder } from '../water/WaterReminder';
 import { WeightChart } from '../weight/WeightChart';
 import { WeightEntryModal } from '../weight/WeightEntryModal';
 import { ExerciseInfoModal } from '../workouts/ExerciseInfoModal';
@@ -202,7 +202,7 @@ const Dashboard = () => {
             </Card>
           </div>
           <div className="order-4">
-            <WaterTracker date={today} />
+            <WaterReminder />
           </div>
           <div className="order-5">
             <Card

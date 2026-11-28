@@ -4,24 +4,36 @@ import { createId } from '../../lib/id';
 
 type ToastTone = 'success' | 'error';
 
+interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 interface Toast {
   id: string;
   message: string;
   tone: ToastTone;
+  action?: ToastAction;
 }
 
-type ShowToast = (message: string, tone?: ToastTone) => void;
+/** A toast with an action (e.g. Undo) stays longer so there is time to tap it. */
+type ShowToast = (message: string, tone?: ToastTone, action?: ToastAction) => void;
 
 const ToastContext = createContext<ShowToast | null>(null);
 
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  const showToast = useCallback<ShowToast>((message, tone = 'success') => {
-    const id = createId();
-    setToasts((current) => [...current, { id, message, tone }]);
-    window.setTimeout(() => setToasts((current) => current.filter((toast) => toast.id !== id)), 3200);
-  }, []);
+  const dismiss = useCallback((id: string) => setToasts((current) => current.filter((toast) => toast.id !== id)), []);
+
+  const showToast = useCallback<ShowToast>(
+    (message, tone = 'success', action) => {
+      const id = createId();
+      setToasts((current) => [...current, { id, message, tone, action }]);
+      window.setTimeout(() => dismiss(id), action ? 12_000 : 3200);
+    },
+    [dismiss],
+  );
 
   return (
     <ToastContext.Provider value={showToast}>
@@ -35,6 +47,18 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
           >
             {toast.tone === 'success' ? <CheckCircle2 size={16} className="text-emerald-400" /> : <AlertCircle size={16} className="text-rose-400" />}
             {toast.message}
+            {toast.action && (
+              <button
+                type="button"
+                className="pointer-events-auto ml-2 rounded-lg px-2 py-1 font-semibold text-sky-300 hover:bg-white/10"
+                onClick={() => {
+                  dismiss(toast.id);
+                  toast.action?.onClick();
+                }}
+              >
+                {toast.action.label}
+              </button>
+            )}
           </div>
         ))}
       </div>

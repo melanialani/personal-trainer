@@ -7,14 +7,21 @@ Real website in active use (not a Figma prototype): logic must be correct and ro
 ## Stack & commands
 - Vite 6 + React 18 + TypeScript (strict) + Tailwind v4 + Recharts + lucide-react.
 - `npm run dev` → http://localhost:4007/personal-trainer/ (port 4007 is fixed, `strictPort`).
-- `npm run build` (runs `tsc --noEmit` first) · `npm run typecheck`.
+- `npm run build` (runs `npm run typecheck` first) · `npm run typecheck` · `npm test` (Vitest + Playwright).
 - Deploy: push to `main` → `.github/workflows/deploy.yml` builds and publishes `dist/` to Pages.
 
+## Testing & releases (required)
+- After every change run `npm test`; cover every page and action with positive and negative cases. Details: `docs/testing.md`.
+- Each release: bump `package.json` version, add a `CHANGELOG.md` entry, write `docs/test-reports/v<version>/report.md`.
+- Never skip, delete or weaken a test to get green; a bug that stays open is a `test.fail()` with a `// BUG:` note.
+
 ## Rules
-- No backend. All data lives in `localStorage` key `fitplan:data` as one `AppData` object (`src/types.ts`).
-  Any new field must get a default in `normalizeData` (`src/lib/storage.ts`) so old backups/imports keep working.
-  Per-device UI state uses `fitplan:theme` and `fitplan:nav` (not in backups). Never rename the `fitplan:*` keys or
-  the backup app id `fitplan` (would lose saved data); the old name stays internal.
+- No backend. All data is one `AppData` object (`src/types.ts`), stored by `src/lib/persistence.ts`: IndexedDB
+  (`fitplan` db, new installs and moved data) or localStorage `fitplan:data` (older installs until they press Move).
+  Any new field must get a default in `normalizeData` (`src/lib/storage.ts`) and be added to `src/test/fullData.ts`
+  so backups keep working; bump `SCHEMA_VERSION` when a change needs more than a default. Restore = replace only.
+  Per-device state (not in backups): `fitplan:theme`, `fitplan:nav`, `fitplan:storage`, `fitplan:backup`. Never rename
+  the `fitplan:*` keys, the IndexedDB name or the backup app id `fitplan` (would lose saved data).
 - Routing uses `HashRouter` (Pages has no SPA fallback). Vite `base` is `/personal-trainer/`.
 - Read/write data only through `useAppData()` (`update`, `upsert`, `remove`) in `src/store/AppDataContext.tsx`.
 - Deletes and destructive actions go through `useConfirmDelete()` / `useConfirm()`; never `window.confirm()`.

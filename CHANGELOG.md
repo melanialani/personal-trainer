@@ -1,0 +1,32 @@
+# Changelog
+
+Versions follow `MAJOR.MINOR.PATCH` (package.json `version`, shown in Data & Settings and in backup files).
+Each release has a test report in `docs/test-reports/v<version>/`.
+
+## 1.1.0 — 2026-11-28
+### Storage & backup
+- New installs keep data in IndexedDB (much larger than the ~5 MB localStorage). Existing users get
+  **Move data to the larger storage** in Data & Settings: the data is copied, read back and compared, and only then
+  switched over; the old copy stays as a spare until **Delete old copy**.
+- Restore is now **replace only** (merge removed). Before replacing, a copy of the current data downloads
+  (on by default), the backup is saved before it is shown (a failed save changes nothing), and the toast offers **Undo**.
+- Warning when a backup seems to belong to someone else (different profile name or owner id).
+- Backup files now carry `appVersion` and `schemaVersion`; backups from a newer version are refused with a clear message.
+  Damaged, empty, truncated or foreign files are rejected without touching the data; malformed records are skipped.
+- Daily backup reminder (first page of the day, only when something changed since the last backup on this device),
+  with data size and storage use. **Back up now** opens the phone share sheet when supported, else downloads.
+- Storage usage meter, "protect from automatic cleanup" (`navigator.storage.persist`), open tabs stay in sync.
+### Changes
+- Water logging and the water target are removed (by request); a **Drink water** reminder card replaces the tracker.
+  Old data and backups with water entries still load (the entries are dropped).
+### Fixes (found by the v1.0.0 baseline tests)
+- Profile: birth date in the future is rejected.
+- Weight log and workout log: dates in the future are rejected; negative calories burned are rejected.
+- Custom food: negative protein, carbs and fat are rejected.
+- Daily readings: an impossible date in the URL (e.g. `2026-13-45`) falls back to today.
+- Accessibility: option-button fields (meal, goal, sex, effort…) are labelled groups, so each option keeps its own name.
+### Tests
+- Vitest unit tests and Playwright end-to-end tests (desktop + phone) for every page and action. `npm test`.
+
+## 1.0.0
+- Baseline before versioning (commit `092d816`). Test report: `docs/test-reports/v1.0.0/`.

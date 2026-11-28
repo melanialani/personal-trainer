@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react';
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 
 export const inputClass =
   'block w-full rounded-xl border border-slate-200 bg-surface px-3 py-2 text-base text-slate-900 sm:text-sm shadow-sm placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 disabled:bg-slate-50';
@@ -9,16 +9,40 @@ interface FieldProps {
   hint?: ReactNode;
   error?: string;
   className?: string;
+  /**
+   * Set when the control is a row of option buttons (Segmented, chips). A <label> would give its name to the first
+   * button, so screen readers would read "Breakfast" as "Meal"; a labelled group keeps each option's own name.
+   */
+  isGroup?: boolean;
   children: ReactNode;
 }
 
-export const Field = ({ label, hint, error, className = '', children }: FieldProps) => (
-  <label className={`block ${className}`}>
-    <span className="mb-1 block text-xs font-semibold text-slate-600">{label}</span>
-    {children}
-    {error ? <span className="mt-1 block text-xs text-rose-600 dark:text-rose-400">{error}</span> : hint && <span className="mt-1 block text-xs text-slate-400">{hint}</span>}
-  </label>
-);
+export const Field = ({ label, hint, error, className = '', isGroup = false, children }: FieldProps) => {
+  const labelId = useId();
+  const note = error ? (
+    <span className="mt-1 block text-xs text-rose-600 dark:text-rose-400">{error}</span>
+  ) : (
+    hint && <span className="mt-1 block text-xs text-slate-400">{hint}</span>
+  );
+  if (isGroup) {
+    return (
+      <div role="group" aria-labelledby={labelId} className={`block ${className}`}>
+        <span id={labelId} className="mb-1 block text-xs font-semibold text-slate-600">
+          {label}
+        </span>
+        {children}
+        {note}
+      </div>
+    );
+  }
+  return (
+    <label className={`block ${className}`}>
+      <span className="mb-1 block text-xs font-semibold text-slate-600">{label}</span>
+      {children}
+      {note}
+    </label>
+  );
+};
 
 export const TextInput = ({ className = '', ...rest }: InputHTMLAttributes<HTMLInputElement>) => (
   <input className={`${inputClass} ${className}`} {...rest} />

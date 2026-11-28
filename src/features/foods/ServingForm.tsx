@@ -31,7 +31,7 @@ export const ServingForm = ({ food, servings, meal, onServingsChange, onMealChan
         </p>
       </div>
       {meal && onMealChange && (
-        <Field label="Meal">
+        <Field isGroup label="Meal">
           <Segmented value={meal} options={MEAL_ORDER.map((value) => ({ value, label: MEAL_LABELS[value] }))} onChange={onMealChange} />
         </Field>
       )}

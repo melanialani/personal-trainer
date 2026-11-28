@@ -21,6 +21,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `npx vite --port ${PORT} --strictPort`,
+    env: { VITE_CACHE_DIR: `node_modules/.vite-e2e-${PORT}` },
     url: `http://localhost:${PORT}/personal-trainer/`,
     reuseExistingServer: true,
     timeout: 60_000,

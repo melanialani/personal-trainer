@@ -1,6 +1,7 @@
 import { AlertCircle } from 'lucide-react';
 import { useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
+import { BackupReminder } from '../features/backup/BackupReminder';
 import { Notice } from '../shared/components/Notice';
 import { useKeyboardOpen } from '../shared/hooks/useKeyboardOpen';
 import { useAppData } from '../store/AppDataContext';
@@ -11,7 +12,7 @@ import { Sidebar } from './Sidebar';
 import { useNavGroup } from './useNavGroup';
 
 export const AppLayout = () => {
-  const { hasStorageError } = useAppData();
+  const { hasStorageError, storage } = useAppData();
   const { activeGroup, pathFor } = useNavGroup();
   const isKeyboardOpen = useKeyboardOpen();
 
@@ -30,7 +31,8 @@ export const AppLayout = () => {
         <div className="mx-auto max-w-6xl">
           {hasStorageError && (
             <Notice tone="danger" icon={<AlertCircle size={16} />} className="mb-4">
-              Could not save to browser storage (storage may be full or disabled). Export a backup to avoid losing data.
+              {storage.loadError ??
+                'Could not save to browser storage (it may be full or disabled). Back up now in Data & Settings, then move your data to the larger storage there.'}
             </Notice>
           )}
           <ScrollToTop />
@@ -39,6 +41,7 @@ export const AppLayout = () => {
       </main>
 
       <BottomNav group={activeGroup} isHidden={isKeyboardOpen} />
+      <BackupReminder />
     </div>
   );
 };

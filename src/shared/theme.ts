@@ -9,6 +9,8 @@ export const COLORS = {
   /** Brand-colored text on the page/card background (darker in light mode, lighter in dark mode). */
   brandText: 'var(--color-brand-ink)',
   over: '#f43f5e',
+  /** Getting full / caution (amber-500). */
+  warning: '#f59e0b',
   overLight: '#fb7185',
   track: 'var(--color-slate-100)',
   muted: 'var(--color-slate-200)',

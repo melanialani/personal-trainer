@@ -3,8 +3,8 @@
 ## Features (routes)
 | Route | Folder | What it does |
 | --- | --- | --- |
-| `/` | `features/dashboard` | Welcome screen (no profile) or daily overview: calories ring, today's workout, weight, 7-day calories, water, today's menu |
-| `/diary` | `features/diary` | Food log per meal and date, copy from previous day, water, exercise summary |
+| `/` | `features/dashboard` | Welcome screen (no profile) or daily overview: calories ring, today's workout, weight, 7-day calories, drink-water reminder, today's menu |
+| `/diary` | `features/diary` | Food log per meal and date, copy from previous day, drink-water reminder, exercise summary |
 | `/lookup` | `features/lookup` | Calorie lookup: built-in DB, Open Food Facts search/barcode, custom foods, "time to burn it off" |
 | `/meal-plan` | `features/meal-plan` | 7-day plan generated from `data/mealTemplates.ts`, swap meal, log to diary, shopping list |
 | `/workouts` | `features/workouts` | Weekly plan from `lib/workoutGenerator.ts`, activity log + chart, exercise library |
@@ -23,7 +23,7 @@
 | `/rosary` | `features/rosary` | Rosary: today's mysteries by weekday, how to pray, painting + Bible link per mystery |
 | `/bmi` | `features/bmi` | Stand-alone BMI calculator (no profile needed): adult Asia-Pacific + WHO class, healthy weight range; child mode uses WHO BMI-for-age (`lib/growth.ts`) |
 | `/profile` | `features/profile` | Body stats, goal, diet & training preferences, live targets preview |
-| `/settings` | `features/settings` | Export / import (merge or replace), appearance (theme), sample data, delete all |
+| `/settings` | `features/settings` | Back up now, restore (replace only, safety copy, Undo), storage use + move to IndexedDB, appearance, sample data, delete all, app version |
 
 ## Navigation
 - `layout/navItems.ts` groups pages: Fitness, Food & Health, Diet & Cycle, Parenting, Spiritual Guide (≤ 4 pages each). Items with `isSidebarOnly` (BMI Calculator) show in
@@ -71,7 +71,7 @@ plus the user's excluded keywords.
 - Data: `data/medicines.ts` (medicines, filter label maps, Indonesian symptom keywords for search) and `data/careGuides.ts`.
   Content is Indonesian; UI labels are English. Filtering/search logic lives in `lib/medicines.ts`.
 - Each medicine has adult and child doses, meal timing, interactions, warnings and red flags. Static, read-only:
-  nothing is stored in `fitplan:data`.
+  nothing is stored in `AppData`.
 - Guide sections (`CareGuideSection`) may hold `text`, a `table` and `points`; `CareGuideCard` renders all three and
   search covers table cells. Herbal slimming ingredients are `herbal` group entries (one per ingredient, not per product).
 - Tabs: Medicines (one entry per active ingredient), By symptom (`data/symptomGuides.ts`: complaint → ingredients to look
@@ -138,8 +138,23 @@ plus the user's excluded keywords.
 ## Food data
 Food names and serving labels are Indonesian; ids are stable English slugs (searchable). Categories stay English (UI).
 
-## Backup format
-`{ "app": "fitplan", "exportedAt": ISO, "data": AppData }`
+## Storage & backup
+- `lib/persistence.ts` reads/writes the whole `AppData` as JSON text. Mode per device in localStorage `fitplan:storage`:
+  `indexeddb` (db `fitplan`, store `kv`, key `data`) or absent = localStorage `fitplan:data`. New installs use IndexedDB
+  (falls back to localStorage when unavailable). Moving (`migrateToIndexedDb`) writes, reads back, compares, then flips the
+  flag; the localStorage copy stays until "Delete old copy". If IndexedDB cannot be opened, `loadError` is set and the
+  store stops saving (so the real data is never overwritten).
+- `store/AppDataContext.tsx` loads asynchronously (blank frame until ready), saves after each change in order
+  (`saveQueue`), syncs tabs (`BroadcastChannel('fitplan')` / `storage` events), and exposes `storage`, `replaceAll`
+  (save first, then show), `migrateStorage`, `deleteLegacyCopy`. Data without `ownerId` gets one on load.
+- Backup file: `{ "app": "fitplan", "appVersion", "schemaVersion", "exportedAt": ISO, "data": AppData }`
+  (`lib/storage.ts`: `serializeBackup`, `parseBackupFile`, `describeOwnerMismatch`). `SCHEMA_VERSION` 2 dropped
+  `water` and `profile.waterTargetMl`; older files are converted by `normalizeData`, newer ones refused.
+- `lib/backup.ts`: `deliverBackup` (share sheet on touch devices that can share files, else download),
+  `downloadSafetyCopy`, per-device `fitplan:backup` (`lastBackupAt`, `fingerprint`, `lastPromptDay`) and `shouldRemind`.
+  `features/backup/BackupReminder.tsx` (rendered by `AppLayout`) shows at most once a day, only when the data fingerprint
+  (Bible reading position excluded) differs from the last backup.
+- Forms: `Field isGroup` for option-button rows (Segmented), so the label does not rename the first button.
 
 ## Spiritual guide (Catholic)
 - Bible texts: `public/bible/<version>/<BOOK>.json` (`{ "chapter": [[verse, text], ...] }`), fetched per book on demand

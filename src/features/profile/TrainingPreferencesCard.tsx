@@ -53,7 +53,7 @@ export const TrainingPreferencesCard = ({ workout, recommendation, onChange }: T
   return (
     <Card title="Training preferences" icon={<Dumbbell />} tone="violet" subtitle="Used by the workout planner">
       <div className="space-y-5">
-        <Field label="Fitness level">
+        <Field isGroup label="Fitness level">
           {/* Progression restarts from the new level, so only workouts from today count toward it. */}
           <Segmented value={workout.level} options={FITNESS_LEVEL_OPTIONS} onChange={(level) => onChange({ ...workout, level, levelSince: todayKey() })} />
         </Field>

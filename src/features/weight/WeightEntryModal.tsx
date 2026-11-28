@@ -32,7 +32,8 @@ export const WeightEntryModal = ({ isOpen, entry, onClose }: WeightEntryModalPro
     // Only reset when the modal opens.
   }, [isOpen]);
 
-  const isValid = weightKg !== '' && weightKg >= 30 && weightKg <= 300 && Boolean(date);
+  const isFutureDate = date > todayKey();
+  const isValid = weightKg !== '' && weightKg >= 30 && weightKg <= 300 && Boolean(date) && !isFutureDate;
   const existingForDate = data.weights.find((w) => w.date === date && w.id !== entry?.id);
 
   const handleSave = () => {
@@ -62,7 +63,7 @@ export const WeightEntryModal = ({ isOpen, entry, onClose }: WeightEntryModalPro
       }
     >
       <div className="space-y-4">
-        <Field label="Date" hint={existingForDate ? 'An entry already exists for this date and will be replaced.' : undefined}>
+        <Field label="Date" error={isFutureDate ? 'Date cannot be in the future' : undefined} hint={existingForDate ? 'An entry already exists for this date and will be replaced.' : undefined}>
           <TextInput type="date" value={date} max={todayKey()} onChange={(e) => setDate(e.target.value)} />
         </Field>
         <Field label="Weight">
