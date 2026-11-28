@@ -3,6 +3,7 @@ import { test as base, expect, type Page } from '@playwright/test';
 /** Every route the app serves (keep in sync with src/App.tsx). */
 export const ROUTES = [
   '/',
+  '/dashboard',
   '/diary',
   '/lookup',
   '/meal-plan',

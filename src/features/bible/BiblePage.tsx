@@ -33,14 +33,15 @@ export const BiblePage = () => {
 
   return (
     <>
-      <PageHeader title="Bible" actions={<Tabs tabs={TABS} value={tab} onChange={(value) => setParams(value === 'read' ? {} : { tab: value }, { replace: true })} />} />
+      <PageHeader title="Bible" actions={<Tabs tabs={TABS} value={tab} onChange={(value) => setParams(value === 'read' ? {} : { tab: value }, { preventScrollReset: true })} />} />
       {tab === 'read' && <BibleReader />}
       {tab === 'topics' && <VerseTopicsList />}
       {tab === 'notes' && (
         <NotesList
           onOpen={(entry) => {
             update((current) => ({ ...current, bible: { ...current.bible, ...entry.ref } }));
-            setParams({}, { replace: true });
+            // A new history entry: Back returns to the notes list.
+            setParams({});
           }}
         />
       )}

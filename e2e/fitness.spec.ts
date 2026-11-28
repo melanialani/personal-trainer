@@ -43,7 +43,7 @@ test.describe('Profile', () => {
     await saveProfile(page);
 
     await expect(toast(page, 'Profile created — your plan is ready')).toBeVisible();
-    await expect(page).toHaveURL(/#\/$/);
+    await expect(page).toHaveURL(/#\/dashboard$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Rina Test');
 
     const data = await readData(page);
@@ -119,7 +119,7 @@ test.describe('Profile', () => {
     await segment(page, 'Gain / build muscle').click();
     await fillProfile(page, { name: 'Edge', birthDate: '1990-01-01', height: '100', weight: '30', target: '300' });
     await saveProfile(page);
-    await expect(page).toHaveURL(/#\/$/);
+    await expect(page).toHaveURL(/#\/dashboard$/);
     expect(await storedProfile(page)).toMatchObject({ heightCm: 100, startWeightKg: 30, targetWeightKg: 300, goal: 'gain' });
     expect(errors).toEqual([]);
   });
@@ -140,7 +140,7 @@ test.describe('Profile', () => {
     await expect(field(page, /^Planned/)).toHaveCount(0);
     await fillProfile(page, { name: 'Keeper', height: '170', weight: '65', target: '65' });
     await saveProfile(page);
-    await expect(page).toHaveURL(/#\/$/);
+    await expect(page).toHaveURL(/#\/dashboard$/);
     expect(await storedProfile(page)).toMatchObject({ goal: 'maintain', weeklyRateKg: 0, targetWeightKg: 65 });
     expect(errors).toEqual([]);
   });
@@ -465,8 +465,15 @@ test.describe('Workouts', () => {
     await page.reload();
     await expect(page.getByPlaceholder(/^Search \d+ exercises/)).toBeVisible();
     await page.getByRole('button', { name: 'Weekly plan', exact: true }).click();
-    await expect(page).toHaveURL(/tab=plan/);
+    // The default tab is left out of the URL.
+    await expect(page).toHaveURL(/#\/workouts$/);
     await expect(page.getByText('No workout plan yet')).toBeVisible();
+    // Each tab switch is a history entry: Back returns to the previous tab.
+    await page.goBack();
+    await expect(page).toHaveURL(/tab=library/);
+    await expect(page.getByPlaceholder(/^Search \d+ exercises/)).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/tab=log/);
     expect(errors).toEqual([]);
   });
 
@@ -856,7 +863,7 @@ test.describe('Settings', () => {
     const data = await readData(page);
     expect(data.weights).toEqual([]);
     expect(data.workoutLog).toEqual([]);
-    await go(page, '/');
+    await go(page, '/dashboard');
     await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible();
     expect(errors).toEqual([]);
   });
@@ -866,14 +873,14 @@ test.describe('Settings', () => {
 
 test.describe('Dashboard', () => {
   test('welcome screen: Get started opens the profile form', async ({ page, errors }) => {
-    await go(page, '/');
+    await go(page, '/dashboard');
     await page.getByRole('button', { name: 'Get started' }).click();
     await expect(page.getByRole('heading', { name: 'Set up your profile' })).toBeVisible();
     expect(errors).toEqual([]);
   });
 
   test('welcome screen: explore with sample data shows the dashboard', async ({ page, errors }) => {
-    await go(page, '/');
+    await go(page, '/dashboard');
     await page.getByRole('button', { name: 'Explore with sample data' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText(', Rina');
     await expect(page.getByText('Today’s workout')).toBeVisible();
@@ -882,7 +889,7 @@ test.describe('Dashboard', () => {
   });
 
   test('greets the user and shows weight and targets', async ({ page, errors }) => {
-    await seedProfile(page, '/');
+    await seedProfile(page, '/dashboard');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Good (morning|afternoon|evening|night), Tester$/);
     await expect(page.getByText('Target 62 kg')).toBeVisible();
     await expect(page.getByText('No menu for today.')).toBeVisible();
@@ -890,7 +897,7 @@ test.describe('Dashboard', () => {
   });
 
   test('logs today\'s weight from the dashboard; the button then hides', async ({ page, errors }) => {
-    await seedProfile(page, '/');
+    await seedProfile(page, '/dashboard');
     await page.getByRole('button', { name: 'Log weight' }).click();
     const modal = dialog(page);
     await expect(modal.getByLabel(/^Weight/)).toHaveValue('');
@@ -908,7 +915,7 @@ test.describe('Dashboard', () => {
   });
 
   test('water: a reminder card, nothing is logged', async ({ page, errors }) => {
-    await seedProfile(page, '/');
+    await seedProfile(page, '/dashboard');
     await expect(page.getByText('Drink water')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add a glass' })).toHaveCount(0);
     expect((await readData(page)).water).toBeUndefined();
@@ -916,7 +923,7 @@ test.describe('Dashboard', () => {
   });
 
   test('no workout plan: "Create a plan" opens Workouts', async ({ page, errors }) => {
-    await seedProfile(page, '/');
+    await seedProfile(page, '/dashboard');
     await page.getByRole('button', { name: 'Create a plan' }).click();
     await expect(page.getByRole('heading', { name: 'Workouts' })).toBeVisible();
     await expect(page.getByText('No workout plan yet')).toBeVisible();
@@ -930,7 +937,7 @@ test.describe('Dashboard', () => {
     const plan = (await readData(page)).workoutPlan;
     const weekday = (new Date().getDay() + 6) % 7; // Monday = 0
     const todayPlan = plan.days[weekday];
-    await go(page, '/');
+    await go(page, '/dashboard');
     await expect(page.getByText('Today’s workout')).toBeVisible();
 
     if (todayPlan.isRest) {
@@ -958,7 +965,7 @@ test.describe('Dashboard', () => {
   });
 
   test('Add food modal opens and closes without saving', async ({ page, errors }) => {
-    await seedProfile(page, '/');
+    await seedProfile(page, '/dashboard');
     await page.getByRole('button', { name: 'Add food' }).click();
     await expect(dialog(page)).toBeVisible();
     await dialog(page).getByRole('button', { name: 'Close' }).first().click();
@@ -968,10 +975,10 @@ test.describe('Dashboard', () => {
   });
 
   test('dashboard links open the weight and diary pages', async ({ page, errors }) => {
-    await seedProfile(page, '/');
+    await seedProfile(page, '/dashboard');
     await page.getByRole('link', { name: 'Details →' }).click();
     await expect(page.getByRole('heading', { name: 'Weight Log' })).toBeVisible();
-    await go(page, '/');
+    await go(page, '/dashboard');
     await page.getByRole('link', { name: 'Open diary →' }).click();
     await expect(page).toHaveURL(/#\/diary/);
     expect(errors).toEqual([]);

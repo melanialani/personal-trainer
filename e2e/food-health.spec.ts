@@ -809,7 +809,7 @@ test.describe('Medicine guide', () => {
     await expect(count(page)).not.toHaveText('0 guides');
 
     await main.getByRole('button', { name: 'Medicines', exact: true }).click();
-    await expect(page).toHaveURL(/tab=medicines/);
+    await expect(page).toHaveURL(/#\/medicine$/); // the default tab is left out of the URL
     await expect(page.getByRole('heading', { name: PARACETAMOL })).toBeVisible();
 
     // Deep link and an unknown tab value.

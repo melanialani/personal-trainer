@@ -2,6 +2,7 @@ import { BookOpenText, ChevronDown, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PRAYERS, type Prayer } from '../../data/prayers';
+import { useUrlModal } from '../../shared/hooks/useUrlState';
 import { MYSTERY_SETS, ROSARY_MYSTERIES, ROSARY_STEPS, type MysterySetId } from '../../data/rosary';
 import { todayKey, WEEKDAY_SHORT } from '../../lib/date';
 import { mysterySetForDate } from '../../lib/prayers';
@@ -19,7 +20,9 @@ export const RosaryPage = () => {
   const set = MYSTERY_SETS.find((item) => item.id === setId)!;
   const mysteries = ROSARY_MYSTERIES.filter((mystery) => mystery.set === setId);
   const [isStepsOpen, setIsStepsOpen] = useState(false);
-  const [selected, setSelected] = useState<Prayer | null>(null);
+  const prayerDetail = useUrlModal('prayer');
+  const selected = (prayerDetail.value && prayerById(prayerDetail.value)) || null;
+  const setSelected = (prayer: Prayer) => prayerDetail.open(prayer.id);
 
   return (
     <>
@@ -30,7 +33,7 @@ export const RosaryPage = () => {
           <Tabs
             tabs={MYSTERY_SETS.map((item) => ({ value: item.id, label: item.shortTitle }))}
             value={setId}
-            onChange={(value) => setParams({ set: value }, { replace: true })}
+            onChange={(value) => setParams({ set: value }, { preventScrollReset: true })}
           />
         }
       />
@@ -114,7 +117,7 @@ export const RosaryPage = () => {
         ))}
       </div>
 
-      <PrayerModal prayer={selected} onClose={() => setSelected(null)} />
+      <PrayerModal prayer={selected} onClose={prayerDetail.close} />
     </>
   );
 };

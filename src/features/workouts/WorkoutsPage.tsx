@@ -1,6 +1,6 @@
-import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { RequireProfile } from '../../shared/components/RequireProfile';
+import { useUrlTab } from '../../shared/hooks/useUrlState';
 import { Tabs } from '../../shared/components/Tabs';
 import { ExerciseLibraryTab } from './ExerciseLibraryTab';
 import { WorkoutHistoryTab } from './WorkoutHistoryTab';
@@ -15,15 +15,14 @@ const TABS: { value: WorkoutTab; label: string }[] = [
 ];
 
 export const WorkoutsPage = () => {
-  const [params, setParams] = useSearchParams();
-  const tab = (TABS.find((t) => t.value === params.get('tab'))?.value ?? 'plan') as WorkoutTab;
+  const [tab, setTab] = useUrlTab<WorkoutTab>('tab', TABS, 'plan');
 
   return (
     <RequireProfile>
       <PageHeader
         title="Workouts"
         description="Your weekly training program, activity log and how-to guides."
-        actions={<Tabs tabs={TABS} value={tab} onChange={(value) => setParams({ tab: value }, { replace: true })} />}
+        actions={<Tabs tabs={TABS} value={tab} onChange={setTab} />}
       />
       {tab === 'plan' && <WorkoutPlanTab />}
       {tab === 'log' && <WorkoutHistoryTab />}

@@ -37,7 +37,7 @@ export const PROFILE = {
 };
 
 /** Writes data straight to storage (normalizeData fills the rest), then reloads on `route`. */
-export const seedData = async (page: Page, data: Record<string, unknown>, route = '/') => {
+export const seedData = async (page: Page, data: Record<string, unknown>, route = '/dashboard') => {
   // Wait for the app to finish its (async) first load, or it could set the IndexedDB flag after the seed.
   await go(page, '/');
   // Seed the old storage (localStorage) and drop the IndexedDB flag the first load set, so the app reads the seed.
@@ -51,7 +51,7 @@ export const seedData = async (page: Page, data: Record<string, unknown>, route 
 };
 
 /** A profile with no weigh-ins, workouts or plans. */
-export const seedProfile = (page: Page, route = '/', extra: Record<string, unknown> = {}, profile: Record<string, unknown> = {}) =>
+export const seedProfile = (page: Page, route = '/dashboard', extra: Record<string, unknown> = {}, profile: Record<string, unknown> = {}) =>
   seedData(page, { profile: { ...PROFILE, ...profile }, ...extra }, route);
 
 /** The visible one of several matching elements (desktop / phone variants of the same control). */

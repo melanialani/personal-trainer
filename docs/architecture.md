@@ -3,7 +3,8 @@
 ## Features (routes)
 | Route | Folder | What it does |
 | --- | --- | --- |
-| `/` | `features/dashboard` | Welcome screen (no profile) or daily overview: calories ring, today's workout, weight, 7-day calories, drink-water reminder, today's menu |
+| `/` | `features/home` | Module picker: pick a module, continue where you left off |
+| `/dashboard` | `features/dashboard` | Welcome screen (no profile) or daily overview: calories ring, today's workout, weight, 7-day calories, drink-water reminder, today's menu |
 | `/diary` | `features/diary` | Food log per meal and date, copy from previous day, drink-water reminder, exercise summary |
 | `/lookup` | `features/lookup` | Calorie lookup: built-in DB, Open Food Facts search/barcode, custom foods, "time to burn it off" |
 | `/meal-plan` | `features/meal-plan` | 7-day plan generated from `data/mealTemplates.ts`, swap meal, log to diary, shopping list |
@@ -26,12 +27,26 @@
 | `/settings` | `features/settings` | Back up now, restore (replace only, safety copy, Undo), storage use + move to IndexedDB, appearance, sample data, delete all, app version |
 
 ## Navigation
-- `layout/navItems.ts` groups pages: Fitness, Food & Health, Diet & Cycle, Parenting, Spiritual Guide (≤ 4 pages each). Items with `isSidebarOnly` (BMI Calculator) show in
-  the desktop sidebar but not in the phone bottom bar; phones reach them via in-page links. Settings is outside
-  the groups (gear icon in the phone header and at the top of the desktop sidebar).
-- Phone: the header holds the group switcher; the bottom bar shows only the active group's pages (no "More" menu).
-  `layout/useNavGroup.ts` remembers the last page per group in localStorage `fitplan:nav` (per device, not in
-  backups); tapping the current group goes back to its first page. Desktop: the sidebar lists every group.
+- `/` is the module picker (`features/home/ModulePickerPage.tsx`): one card per module, plus "Continue where you
+  left off". The Fitness dashboard lives at `/dashboard`. Unknown routes redirect to `/`.
+- `layout/navItems.ts` defines the modules (`NAV_GROUPS`): Fitness, Food & Diet, Health, Parenting, Spiritual Guide.
+  The group id is also its `data-accent` color. Keep ≤ 5 pages per module (phone bottom bar).
+- Inside a module there is one menu: phone bottom bar (`BottomNav`) / desktop sidebar (`Sidebar`, current module only).
+  The phone header (`MobileHeader`) is not a menu: "Modules" (back to the picker), the module name, Settings, theme.
+  The picker and Settings have no bottom bar. `layout/useNavGroup.ts` remembers the last page per module and the
+  last module in localStorage `fitplan:nav` (per device, not in backups).
+- **Back button**: anything that feels like a new screen has its own URL, so the browser Back button returns exactly
+  to the previous view. Use the hooks in `shared/hooks/useUrlState.ts`:
+  - `useUrlModal(key)` for detail modals (`?med=`, `?prayer=`, `?saint=`, `?exercise=`, `?topic=`, `?food=`): opening
+    pushes a history entry; × / Back pops it; a modal opened from a shared link closes by removing the query.
+  - `useUrlTab(key, tabs, default)` for page tabs (push; the default tab is left out of the URL).
+  - `useUrlParam` / `useUrlFilters` for search boxes and filters (replace, so Back leaves the page instead of
+    undoing each letter, but returning to the page restores them).
+  Form modals (add/edit) stay plain state. `HashRouter useTransitions={false}`: navigation renders synchronously, so
+  URL-backed inputs never lag; the hooks read the live query (`latestParams`) so two changes in one click both apply.
+- `layout/ScrollRestoration.tsx`: a new page opens at the top; Back/Forward restore that entry's scroll position
+  (retrying while late content loads, stopping when the user scrolls); a query-only change keeps the position. Positions
+  are kept per history entry in sessionStorage `fitplan:scroll`; `/bible` restores its own verse position.
 
 ## Calculations (`src/lib/calc.ts`)
 - BMR: Mifflin-St Jeor. TDEE = BMR × activity factor (1.2 – 1.9).
@@ -78,7 +93,7 @@ plus the user's excluded keywords.
   for on the label, each linking to its medicine entry, plus avoid / self-care / red flags), Care guides. Red-flag lists
   are exported from `medicines.ts` and reused by symptom guides. Every `medicineIds` / `relatedIds` must exist in `MEDICINES`.
 
-## Diet & Cycle
+## Fasting, Cycle & Diet guide
 - Fasting: `AppData.fasting` = `{ targetHours, sessions }`. A session stores local `startAt` / `endAt` strings
   (`YYYY-MM-DDTHH:mm`, no time zone) and `targetHours`; no `endAt` = running. Logic in `lib/fasting.ts`; writes go through
   `features/fasting/useFasting.ts` (`update`). A fast ended in its first minute is dropped.
@@ -112,8 +127,8 @@ plus the user's excluded keywords.
 - Text must meet WCAG AA (4.5:1) in both themes.
 
 ## Colors & UI conventions
-- Module accents: each nav group has a color (Fitness emerald, Food & Health orange, Diet & Cycle pink, Parenting
-  sky, Spiritual violet). `AppLayout` sets `data-accent="<group id>"` on `<html>`; `index.css` remaps the whole
+- Module accents: each module has a color (Fitness emerald, Food & Diet orange, Health pink, Parenting sky,
+  Spiritual violet). `AppLayout` sets `data-accent="<group id>"` on `<html>`; `index.css` remaps the whole
   `brand-*` scale (plus `brand-ink`, `--grad-from/--grad-to`) under it, light and dark. So `brand-*` classes and
   `COLORS.brand*` always mean "this module's color". Sidebar groups and header group pills set their own `data-accent`.
   White text only on `brand-700`/`-800` (≥ 4.5:1 in every accent). Gradients (`bg-accent-gradient`) are for icons
@@ -129,8 +144,8 @@ plus the user's excluded keywords.
   text field and a shrunk screen: Chrome/Safari shrink the visual viewport, Firefox on Android the window). Modals size
   themselves to the visible viewport (`useVisualViewport`). Page-level search fields do not autofocus on touch screens.
 - No `backdrop-filter` (`backdrop-blur`) on sticky/fixed bars: Firefox on Android paints them as an empty strip.
-- The phone header is `position: fixed` (not sticky; `<main>` is padded by its height) and `layout/ScrollToTop.tsx`
-  opens every page at the top: both avoid Firefox-for-Android leaving a blank strip where its toolbar slid away.
+- The phone header is `position: fixed` (not sticky; `<main>` is padded by its height) and `layout/ScrollRestoration.tsx`
+  opens new pages at the top: both avoid Firefox-for-Android leaving a blank strip where its toolbar slid away.
 - Extra color layers: `bg-accent-strong` (filled buttons, active pills; white text ≥ 4.5:1), `bg-rainbow` lines on the
   phone header/bottom nav, `TONE_WASH` header/tile washes and `TONE_BORDER` tinted borders (light mode), gradient
   calorie ring and progress bars (`COLORS.brandGradient`). Light page background is a faint pink-lavender.

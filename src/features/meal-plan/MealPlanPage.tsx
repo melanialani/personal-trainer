@@ -14,6 +14,7 @@ import { Notice } from '../../shared/components/Notice';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { RequireProfile } from '../../shared/components/RequireProfile';
 import { Tabs } from '../../shared/components/Tabs';
+import { useUrlTab } from '../../shared/hooks/useUrlState';
 import { TextLink } from '../../shared/components/TextLink';
 import { useToast } from '../../shared/components/ToastProvider';
 import { useProfile } from '../../shared/hooks/useProfile';
@@ -23,6 +24,8 @@ import { ShoppingList } from './ShoppingList';
 import { useLogPlannedMeals } from './useLogPlannedMeals';
 
 type PlanTab = 'plan' | 'shopping';
+
+const PLAN_TABS: { value: PlanTab }[] = [{ value: 'plan' }, { value: 'shopping' }];
 
 export const MealPlanPage = () => (
   <RequireProfile>
@@ -35,7 +38,7 @@ const MealPlanContent = () => {
   const confirm = useConfirm();
   const showToast = useToast();
   const logPlannedMeals = useLogPlannedMeals();
-  const [tab, setTab] = useState<PlanTab>('plan');
+  const [tab, setTab] = useUrlTab<PlanTab>('tab', PLAN_TABS, 'plan');
   const plan = data.mealPlan;
   const profile = useProfile();
   const today = todayKey();

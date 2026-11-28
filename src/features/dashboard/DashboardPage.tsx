@@ -1,7 +1,7 @@
 import { BarChart3, CheckCircle2, Dumbbell, Flame, NotebookPen, Plus, Scale, UtensilsCrossed } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { Exercise } from '../../data/exercises';
+import { EXERCISES, type Exercise } from '../../data/exercises';
 import { effectiveWeeklyRateKg, goalProgress, projectedGoalDate } from '../../lib/calc';
 import { addDays, formatDate, formatLongDate, todayKey, weekdayIndex } from '../../lib/date';
 import { formatKcal, formatKg, formatNumber } from '../../lib/format';
@@ -24,6 +24,7 @@ import { useLogPlannedMeals } from '../meal-plan/useLogPlannedMeals';
 import { WaterReminder } from '../water/WaterReminder';
 import { WeightChart } from '../weight/WeightChart';
 import { WeightEntryModal } from '../weight/WeightEntryModal';
+import { useUrlModal } from '../../shared/hooks/useUrlState';
 import { ExerciseInfoModal } from '../workouts/ExerciseInfoModal';
 import { PlanDayExercises } from '../workouts/PlanDayExercises';
 import { SessionEstimate } from '../workouts/SessionEstimate';
@@ -64,7 +65,9 @@ const Dashboard = () => {
   const [isAddFoodOpen, setIsAddFoodOpen] = useState(false);
   const [isWeightOpen, setIsWeightOpen] = useState(false);
   const [isWorkoutLogOpen, setIsWorkoutLogOpen] = useState(false);
-  const [shownExercise, setShownExercise] = useState<Exercise | null>(null);
+  const exerciseDetail = useUrlModal('exercise');
+  const shownExercise = EXERCISES.find((exercise) => exercise.id === exerciseDetail.value) ?? null;
+  const setShownExercise = (exercise: Exercise) => exerciseDetail.open(exercise.id);
   const profile = useProfile();
 
   if (!targets) return null;
@@ -247,7 +250,7 @@ const Dashboard = () => {
       <AddFoodModal isOpen={isAddFoodOpen} onClose={() => setIsAddFoodOpen(false)} />
       <WeightEntryModal isOpen={isWeightOpen} onClose={() => setIsWeightOpen(false)} />
       <WorkoutLogModal isOpen={isWorkoutLogOpen} planDay={todayPlan && !todayPlan.isRest ? todayPlan : null} onClose={() => setIsWorkoutLogOpen(false)} />
-      <ExerciseInfoModal exercise={shownExercise} onClose={() => setShownExercise(null)} />
+      <ExerciseInfoModal exercise={shownExercise} onClose={exerciseDetail.close} />
     </>
   );
 };

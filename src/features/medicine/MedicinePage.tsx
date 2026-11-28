@@ -1,6 +1,5 @@
 import { BookOpen, Pill, ShieldAlert, SlidersHorizontal, Stethoscope } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { CARE_GUIDES } from '../../data/careGuides';
 import { SYMPTOM_GUIDES } from '../../data/symptomGuides';
 import {
@@ -36,6 +35,7 @@ import { Notice } from '../../shared/components/Notice';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { ResultSummary } from '../../shared/components/ResultSummary';
 import { Tabs } from '../../shared/components/Tabs';
+import { useUrlFilters, useUrlModal, useUrlParam, useUrlTab } from '../../shared/hooks/useUrlState';
 import type { Tone } from '../../shared/tones';
 import { CareGuideCard } from './CareGuideCard';
 import { MedicineCard } from './MedicineCard';
@@ -63,19 +63,21 @@ const toOptions = <T extends string>(labels: Record<T, string>, anyLabel: string
 ];
 
 export const MedicinePage = () => {
-  const [params, setParams] = useSearchParams();
-  const tab = (TABS.find((t) => t.value === params.get('tab'))?.value ?? 'medicines') as MedicineTab;
-  const [query, setQuery] = useState('');
-  const [filters, setFilters] = useState<MedicineFilters>(EMPTY_MEDICINE_FILTERS);
+  // Tab, search, filters and the open medicine live in the URL, so Back returns to exactly this view.
+  const [tab, setTab] = useUrlTab<MedicineTab>('tab', TABS, 'medicines');
+  const [query, setQuery] = useUrlParam('q');
+  const [filters, setFilters] = useUrlFilters<MedicineFilters>(EMPTY_MEDICINE_FILTERS);
   const [isMoreShown, setIsMoreShown] = useState(false);
-  const [selected, setSelected] = useState<Medicine | null>(null);
+  const detail = useUrlModal('med');
+  const selected = MEDICINES.find((medicine) => medicine.id === detail.value) ?? null;
+  const setSelected = (medicine: Medicine) => detail.open(medicine.id);
 
   const medicines = useMemo(() => filterMedicines(MEDICINES, filters, query), [filters, query]);
   const guides = useMemo(() => filterGuides(CARE_GUIDES, filters.symptom, query), [filters.symptom, query]);
   const symptomGuides = useMemo(() => filterSymptomGuides(SYMPTOM_GUIDES, filters.symptom, query), [filters.symptom, query]);
   const activeCount = countActiveFilters(filters);
 
-  const set = <K extends keyof MedicineFilters>(key: K, value: MedicineFilters[K]) => setFilters((current) => ({ ...current, [key]: value }));
+  const set = <K extends keyof MedicineFilters>(key: K, value: MedicineFilters[K]) => setFilters({ [key]: value } as Partial<MedicineFilters>);
   const clearAll = () => {
     setFilters(EMPTY_MEDICINE_FILTERS);
     setQuery('');
@@ -86,7 +88,7 @@ export const MedicinePage = () => {
       <PageHeader
         title="Medicine guide"
         description="What each medicine is for, how and when to take it, doses for adults and children, and what not to mix."
-        actions={<Tabs tabs={TABS} value={tab} onChange={(value) => setParams({ tab: value }, { replace: true })} />}
+        actions={<Tabs tabs={TABS} value={tab} onChange={setTab} />}
       />
 
       <Notice icon={<ShieldAlert size={16} />} className="mb-4">
@@ -212,7 +214,7 @@ export const MedicinePage = () => {
           </div>
         ))}
 
-      <MedicineDetailModal medicine={selected} onSelect={setSelected} onClose={() => setSelected(null)} />
+      <MedicineDetailModal medicine={selected} onSelect={setSelected} onClose={detail.close} />
     </>
   );
 };

@@ -2,7 +2,7 @@ import { Apple, Footprints, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { ACTIVITIES } from '../../data/activities';
 import { minutesToBurn } from '../../lib/calc';
-import { scaleNutrition } from '../../lib/foods';
+import { findFood, scaleNutrition } from '../../lib/foods';
 import { formatKcal, formatKg, formatNumber } from '../../lib/format';
 import { Button } from '../../shared/components/Button';
 import { Card } from '../../shared/components/Card';
@@ -12,6 +12,7 @@ import { Modal } from '../../shared/components/Modal';
 import { PageHeader } from '../../shared/components/PageHeader';
 import { RowActions } from '../../shared/components/RowActions';
 import { Tabs } from '../../shared/components/Tabs';
+import { useUrlModal, useUrlTab } from '../../shared/hooks/useUrlState';
 import { useBodyWeightKg } from '../../shared/hooks/useBodyWeightKg';
 import { useIsDesktop } from '../../shared/hooks/useMediaQuery';
 import { useAppData } from '../../store/AppDataContext';
@@ -25,14 +26,35 @@ import { ServingForm } from '../foods/ServingForm';
 
 type LookupTab = 'database' | 'online' | 'mine';
 
+const LOOKUP_TABS: { value: LookupTab; label: string }[] = [
+  { value: 'database', label: 'Database' },
+  { value: 'online', label: 'Online' },
+  { value: 'mine', label: 'My foods' },
+];
+
 const BURN_ACTIVITY_IDS = ['walking-brisk', 'running-8', 'cycling-moderate', 'jump-rope'];
 
 export const LookupPage = () => {
   const { data, targets, remove } = useAppData();
   const confirmDelete = useConfirmDelete();
   const isDesktop = useIsDesktop();
-  const [tab, setTab] = useState<LookupTab>('database');
-  const [selected, setSelected] = useState<FoodItem | null>(null);
+  const [tab, setTab] = useUrlTab<LookupTab>('tab', LOOKUP_TABS, 'database');
+  // The picked food is in the URL (?food=id): Back closes the phone sheet / returns to the previous pick.
+  const detail = useUrlModal('food');
+  const [picked, setPicked] = useState<FoodItem | null>(null);
+  const selected = detail.value
+    ? picked?.id === detail.value
+      ? picked
+      : (findFood(detail.value, data.customFoods) ?? null)
+    : null;
+  const setSelected = (food: FoodItem | null) => {
+    if (!food) {
+      detail.close();
+      return;
+    }
+    setPicked(food);
+    detail.open(food.id);
+  };
   const [servings, setServings] = useState<number | ''>(1);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingFood, setEditingFood] = useState<FoodItem | null | undefined>(undefined);
@@ -100,11 +122,7 @@ export const LookupPage = () => {
         <Card>
           <div className="mb-4">
             <Tabs
-              tabs={[
-                { value: 'database', label: 'Database' },
-                { value: 'online', label: 'Online' },
-                { value: 'mine', label: `My foods (${data.customFoods.length})` },
-              ]}
+              tabs={LOOKUP_TABS.map((item) => (item.value === 'mine' ? { ...item, label: `My foods (${data.customFoods.length})` } : item))}
               value={tab}
               onChange={setTab}
             />

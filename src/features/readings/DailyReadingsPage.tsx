@@ -29,6 +29,7 @@ import { Tabs } from '../../shared/components/Tabs';
 import type { Tone } from '../../shared/tones';
 import { useAppData } from '../../store/AppDataContext';
 import { PassageText } from '../bible/PassageText';
+import { useUrlModal } from '../../shared/hooks/useUrlState';
 import { SaintModal } from '../saints/SaintModal';
 import { SaintsList } from '../saints/SaintsList';
 import { useSaints } from '../saints/useSaints';
@@ -149,7 +150,9 @@ const DayReadings = () => {
   const saints = useSaints();
   const daySaints = useMemo(() => (saints ? saintsForDay(saints, day) : []), [saints, day]);
   const color = displayColor(day, daySaints);
-  const [openSaint, setOpenSaint] = useState<Saint | null>(null);
+  const saintDetail = useUrlModal('saint');
+  const openSaint = saints?.find((saint) => saint.id === saintDetail.value) ?? null;
+  const setOpenSaint = (saint: Saint) => saintDetail.open(saint.id);
 
   return (
     <>
@@ -266,7 +269,7 @@ const DayReadings = () => {
         splits in the Indonesian Lectionary can differ slightly. Texts are from the bundled
         Bibles; the official Catholic Indonesian text (TB) is linked.
       </p>
-      <SaintModal saint={openSaint} onClose={() => setOpenSaint(null)} />
+      <SaintModal saint={openSaint} onClose={saintDetail.close} />
     </>
   );
 };
@@ -279,7 +282,7 @@ export const DailyReadingsPage = () => {
       <PageHeader
         title="Daily Readings"
         description="Catholic Mass readings for every day (Years A/B/C and I/II), saints of the day, and a short reflection."
-        actions={<Tabs tabs={TABS} value={tab} onChange={(value) => setParams(value === 'day' ? {} : { tab: value }, { replace: true })} />}
+        actions={<Tabs tabs={TABS} value={tab} onChange={(value) => setParams(value === 'day' ? {} : { tab: value }, { preventScrollReset: true })} />}
       />
       {tab === 'day' ? <DayReadings /> : <SaintsList />}
     </>

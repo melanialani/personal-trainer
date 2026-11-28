@@ -9,6 +9,7 @@ import { Chip } from '../../shared/components/Chip';
 import { Notice } from '../../shared/components/Notice';
 import { ProgressBar } from '../../shared/components/ProgressBar';
 import { Tabs } from '../../shared/components/Tabs';
+import { useUrlTab } from '../../shared/hooks/useUrlState';
 import type { Child } from '../../types';
 import { MedicalDisclaimer, ParentingHeader } from './ParentingHeader';
 import { SourceLink } from './SourceLink';
@@ -17,6 +18,8 @@ import { TONE_TILE, type Tone } from '../../shared/tones';
 
 type DevelopmentTab = 'milestones' | 'guide';
 
+const DEVELOPMENT_TABS: { value: DevelopmentTab }[] = [{ value: 'milestones' }, { value: 'guide' }];
+
 const DOMAINS: MilestoneDomain[] = ['social', 'language', 'cognitive', 'motor'];
 
 export const DevelopmentPage = () => {
@@ -24,7 +27,7 @@ export const DevelopmentPage = () => {
   const age = activeChild ? childAgeMonths(activeChild) : null;
   const currentStage = age === null ? null : pickForAge(PARENTING_STAGES, age, (s) => s.fromMonths);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab] = useState<DevelopmentTab>('milestones');
+  const [tab, setTab] = useUrlTab<DevelopmentTab>('tab', DEVELOPMENT_TABS, 'milestones');
 
   // Switching child jumps back to that child's current stage.
   useEffect(() => setSelectedId(null), [activeChild?.id]);

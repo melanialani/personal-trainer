@@ -22,7 +22,10 @@ Real website in active use (not a Figma prototype): logic must be correct and ro
   so backups keep working; bump `SCHEMA_VERSION` when a change needs more than a default. Restore = replace only.
   Per-device state (not in backups): `fitplan:theme`, `fitplan:nav`, `fitplan:storage`, `fitplan:backup`. Never rename
   the `fitplan:*` keys, the IndexedDB name or the backup app id `fitplan` (would lose saved data).
-- Routing uses `HashRouter` (Pages has no SPA fallback). Vite `base` is `/personal-trainer/`.
+- Routing uses `HashRouter` (Pages has no SPA fallback). Vite `base` is `/personal-trainer/`. `/` = module picker;
+  each module (`layout/navItems.ts`) shows only its own pages. Detail views, page tabs, searches and filters keep their
+  state in the URL via `shared/hooks/useUrlState.ts` (`useUrlModal`, `useUrlTab`, `useUrlParam`, `useUrlFilters`) so the
+  browser Back button returns to the exact previous view; `layout/ScrollRestoration.tsx` restores scroll on Back.
 - Read/write data only through `useAppData()` (`update`, `upsert`, `remove`) in `src/store/AppDataContext.tsx`.
 - Deletes and destructive actions go through `useConfirmDelete()` / `useConfirm()`; never `window.confirm()`.
 - Modals use `shared/components/Modal` (no outside-click / Escape close).

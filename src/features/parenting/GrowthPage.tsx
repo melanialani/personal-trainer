@@ -11,6 +11,7 @@ import { Card } from '../../shared/components/Card';
 import { EmptyState } from '../../shared/components/EmptyState';
 import { Field, Segmented, Select } from '../../shared/components/FormFields';
 import { Tabs } from '../../shared/components/Tabs';
+import { useUrlTab } from '../../shared/hooks/useUrlState';
 import type { Child, ChildMeasurement, Sex } from '../../types';
 import { GrowthChart, GrowthChartLegend } from './GrowthChart';
 import { GROWTH_INDICATOR_LABELS, GROWTH_INDICATOR_OPTIONS } from './growthLabels';
@@ -21,6 +22,8 @@ import { useChildren } from './useChildren';
 
 type GrowthTab = 'child' | 'reference';
 
+const GROWTH_TABS: { value: GrowthTab }[] = [{ value: 'child' }, { value: 'reference' }];
+
 const INDICATORS: GrowthIndicator[] = ['weight', 'height', 'head', 'bmi'];
 
 const SEX_OPTIONS: { value: Sex; label: string }[] = [
@@ -30,7 +33,7 @@ const SEX_OPTIONS: { value: Sex; label: string }[] = [
 
 export const GrowthPage = () => {
   const { activeChild } = useChildren();
-  const [tab, setTab] = useState<GrowthTab>(activeChild ? 'child' : 'reference');
+  const [tab, setTab] = useUrlTab<GrowthTab>('tab', GROWTH_TABS, activeChild ? 'child' : 'reference');
 
   return (
     <div>

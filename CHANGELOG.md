@@ -3,6 +3,18 @@
 Versions follow `MAJOR.MINOR.PATCH` (package.json `version`, shown in Data & Settings and in backup files).
 Each release has a test report in `docs/test-reports/v<version>/`.
 
+## 1.2.0 — 2026-11-28
+### Navigation
+- Home is a **module picker** (Fitness, Food & Diet, Health, Parenting, Spiritual Guide) with "Continue where you
+  left off". Inside a module only its own pages are in the menu: phone bottom bar, desktop sidebar. The phone header no
+  longer holds a second menu, only "Modules", the module name, Settings and theme.
+- Groups regrouped: Fasting and Diet Guide moved to Food & Diet; Cycle and Medicine form Health. The dashboard moved
+  to `#/dashboard`.
+- **Back button returns to the exact previous view**: medicine / prayer / saint / exercise / verse-topic / food details,
+  page tabs, searches and filters now have their own URL. Back closes a detail and leaves the list where it was;
+  leaving a page and coming back restores its scroll position, search and filters. Details can be shared as links.
+- Navigation renders synchronously, so search boxes kept in the URL never lag behind typing.
+
 ## 1.1.0 — 2026-11-28
 ### Storage & backup
 - New installs keep data in IndexedDB (much larger than the ~5 MB localStorage). Existing users get

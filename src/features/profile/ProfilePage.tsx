@@ -70,7 +70,7 @@ export const ProfilePage = () => {
       return { ...current, profile, weights, workoutPlan };
     });
     showToast(isNew ? 'Profile created — your plan is ready' : 'Profile saved');
-    if (isNew) navigate('/');
+    if (isNew) navigate('/dashboard');
   };
 
   return (
