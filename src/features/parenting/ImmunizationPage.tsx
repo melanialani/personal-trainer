@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import { Tabs } from '../../shared/components/Tabs';
+import { useUrlTab } from '../../shared/hooks/useUrlState';
 import { MedicalDisclaimer, ParentingHeader } from './ParentingHeader';
 import { SupplementsTab } from './SupplementsTab';
 import { useChildren } from './useChildren';
@@ -7,9 +7,11 @@ import { VaccinesTab } from './VaccinesTab';
 
 type ImmunizationTab = 'vaccines' | 'supplements';
 
+const IMMUNIZATION_TABS: { value: ImmunizationTab }[] = [{ value: 'vaccines' }, { value: 'supplements' }];
+
 export const ImmunizationPage = () => {
   const { activeChild } = useChildren();
-  const [tab, setTab] = useState<ImmunizationTab>('vaccines');
+  const [tab, setTab] = useUrlTab<ImmunizationTab>('tab', IMMUNIZATION_TABS, 'vaccines');
 
   return (
     <div>

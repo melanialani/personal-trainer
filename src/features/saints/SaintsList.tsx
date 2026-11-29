@@ -1,5 +1,6 @@
 import { Sparkles } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useUrlModal, useUrlParam } from '../../shared/hooks/useUrlState';
 import type { Saint } from '../../data/saints';
 import { pluralize } from '../../lib/format';
 import { MONTHS_ID } from '../../lib/liturgicalCalendar';
@@ -15,9 +16,13 @@ import { useSaints } from './useSaints';
 /** Saints of the General Roman Calendar: search by name, patronage or theme; filter by month. */
 export const SaintsList = () => {
   const saints = useSaints();
-  const [query, setQuery] = useState('');
-  const [month, setMonth] = useState<number | null>(null);
-  const [selected, setSelected] = useState<Saint | null>(null);
+  const [query, setQuery] = useUrlParam('q');
+  const [monthParam, setMonthParam] = useUrlParam('month');
+  const month = /^(?:[1-9]|1[0-2])$/.test(monthParam) ? Number(monthParam) : null;
+  const setMonth = (next: number | null) => setMonthParam(next === null ? '' : String(next));
+  const detail = useUrlModal('saint');
+  const selected = saints?.find((saint) => saint.id === detail.value) ?? null;
+  const setSelected = (saint: Saint) => detail.open(saint.id);
   const results = useMemo(() => (saints ? searchSaints(saints, query, month) : []), [saints, query, month]);
 
   return (
@@ -80,7 +85,7 @@ export const SaintsList = () => {
         Saints and Marian memorials of the General Roman Calendar (including additions up to 2026). Stories are short summaries written for this app
         from the sources listed in each entry.
       </p>
-      <SaintModal saint={selected} onClose={() => setSelected(null)} />
+      <SaintModal saint={selected} onClose={detail.close} />
     </>
   );
 };

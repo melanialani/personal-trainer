@@ -1,5 +1,6 @@
 import { HeartHandshake } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useUrlModal, useUrlParam } from '../../shared/hooks/useUrlState';
 import { Link } from 'react-router-dom';
 import { BIBLE_VERSIONS } from '../../data/bibleBooks';
 import { VERSE_TOPIC_GROUP_LABELS, VERSE_TOPICS, type VerseTopic, type VerseTopicGroup } from '../../data/verseTopics';
@@ -28,10 +29,9 @@ const bibleLink = (ref: string): string | null => {
 interface TopicModalProps {
   topic: VerseTopic | null;
   onClose: () => void;
-  onOpenVerse: () => void;
 }
 
-const TopicModal = ({ topic, onClose, onOpenVerse }: TopicModalProps) => {
+const TopicModal = ({ topic, onClose }: TopicModalProps) => {
   const { data, update } = useAppData();
   const versionId = data.bible.versionId;
   return (
@@ -54,7 +54,7 @@ const TopicModal = ({ topic, onClose, onOpenVerse }: TopicModalProps) => {
                   <div className="mb-1 flex items-center justify-between gap-2">
                     <span className="font-display text-sm font-bold text-brand-700 dark:text-brand-400">{formatScriptureRef(ref)}</span>
                     {link && (
-                      <Link to={link} onClick={onOpenVerse} className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-400">
+                      <Link to={link} className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-400">
                         Open in Bible
                       </Link>
                     )}
@@ -72,9 +72,12 @@ const TopicModal = ({ topic, onClose, onOpenVerse }: TopicModalProps) => {
 
 /** Verses grouped by life situation ("saat merasa ditinggalkan", "saat bingung", …), searchable. */
 export const VerseTopicsList = () => {
-  const [query, setQuery] = useState('');
-  const [group, setGroup] = useState<VerseTopicGroup | 'all'>('all');
-  const [selected, setSelected] = useState<VerseTopic | null>(null);
+  const [query, setQuery] = useUrlParam('q');
+  const [groupParam, setGroup] = useUrlParam('group', 'all');
+  const group = (groupParam in VERSE_TOPIC_GROUP_LABELS ? groupParam : 'all') as VerseTopicGroup | 'all';
+  const detail = useUrlModal('topic');
+  const selected = VERSE_TOPICS.find((topic) => topic.id === detail.value) ?? null;
+  const setSelected = (topic: VerseTopic) => detail.open(topic.id);
   const topics = useMemo(() => searchVerseTopics(VERSE_TOPICS, query, group), [query, group]);
 
   return (
@@ -127,7 +130,7 @@ export const VerseTopicsList = () => {
         </div>
       )}
 
-      <TopicModal topic={selected} onClose={() => setSelected(null)} onOpenVerse={() => setSelected(null)} />
+      <TopicModal topic={selected} onClose={detail.close} />
     </>
   );
 };

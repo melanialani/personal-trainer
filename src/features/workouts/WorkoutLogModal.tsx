@@ -65,7 +65,9 @@ export const WorkoutLogModal = ({ isOpen, onClose, planDay }: WorkoutLogModalPro
   const sessionEstimate = planDay ? estimateSession(planDay.exercises, weightKg) : null;
   const estimatedKcal = sessionEstimate ? scaleSessionKcal(sessionEstimate, minutes) : kcalFromMet(activity.met, weightKg, minutes);
   const kcal = kcalOverride === '' ? estimatedKcal : kcalOverride;
-  const isValid = minutes > 0 && Boolean(date);
+  const isFutureDate = date > todayKey();
+  const isKcalInvalid = kcalOverride !== '' && kcalOverride < 0;
+  const isValid = minutes > 0 && Boolean(date) && !isFutureDate && !isKcalInvalid;
 
   const updateExercise = (index: number, patch: Partial<LoggedExercise>) =>
     setExercises((current) => current.map((item, i) => (i === index ? { ...item, ...patch } : item)));
@@ -103,16 +105,16 @@ export const WorkoutLogModal = ({ isOpen, onClose, planDay }: WorkoutLogModalPro
               <Select value={activityId} options={ACTIVITIES.map((a) => ({ value: a.id, label: a.name }))} onValueChange={setActivityId} />
             </Field>
           )}
-          <Field label="Date">
+          <Field label="Date" error={isFutureDate ? 'Date cannot be in the future' : undefined}>
             <TextInput type="date" value={date} max={todayKey()} onChange={(e) => setDate(e.target.value)} />
           </Field>
           <Field label="Duration">
             <NumberInput value={durationMin} min={1} onValueChange={setDurationMin} suffix="min" />
           </Field>
-          <Field label="Calories burned" hint={`Estimated ${estimatedKcal} kcal for ${formatKg(weightKg)} body weight. Override with your watch if you have one.`}>
+          <Field label="Calories burned" error={isKcalInvalid ? 'Cannot be negative' : undefined} hint={`Estimated ${estimatedKcal} kcal for ${formatKg(weightKg)} body weight. Override with your watch if you have one.`}>
             <NumberInput value={kcalOverride} placeholder={String(estimatedKcal)} min={0} onValueChange={setKcalOverride} suffix="kcal" />
           </Field>
-          <Field label="How did it feel?" hint="Used to pace your progression: “Too hard” keeps you at the current stage.">
+          <Field isGroup label="How did it feel?" hint="Used to pace your progression: “Too hard” keeps you at the current stage.">
             <Segmented value={effort} options={EFFORT_OPTIONS} onChange={setEffort} />
           </Field>
           <Field label="Note (optional)">

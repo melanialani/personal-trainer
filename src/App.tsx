@@ -9,6 +9,9 @@ import { DevelopmentPage } from './features/parenting/DevelopmentPage';
 import { GrowthPage } from './features/parenting/GrowthPage';
 import { ImmunizationPage } from './features/parenting/ImmunizationPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
+import { ModulePickerPage } from './features/home/ModulePickerPage';
+import { JournalHistoryPage } from './features/journal/JournalHistoryPage';
+import { JournalTodayPage } from './features/journal/JournalTodayPage';
 import { DiaryPage } from './features/diary/DiaryPage';
 import { LookupPage } from './features/lookup/LookupPage';
 import { MedicinePage } from './features/medicine/MedicinePage';
@@ -25,15 +28,17 @@ import { ConfirmProvider } from './shared/components/ConfirmProvider';
 import { ToastProvider } from './shared/components/ToastProvider';
 import { AppDataProvider } from './store/AppDataContext';
 
-// HashRouter keeps deep links working on GitHub Pages, which has no SPA fallback.
+// HashRouter keeps deep links working on GitHub Pages, which has no SPA fallback. Navigation updates synchronously
+// (no React transition), so inputs whose value lives in the URL (search boxes) never lag behind typing.
 export const App = () => (
   <AppDataProvider>
     <ToastProvider>
       <ConfirmProvider>
-        <HashRouter>
+        <HashRouter useTransitions={false}>
           <Routes>
             <Route element={<AppLayout />}>
-              <Route index element={<DashboardPage />} />
+              <Route index element={<ModulePickerPage />} />
+              <Route path="dashboard" element={<DashboardPage />} />
               <Route path="diary" element={<DiaryPage />} />
               <Route path="lookup" element={<LookupPage />} />
               <Route path="meal-plan" element={<MealPlanPage />} />
@@ -43,6 +48,8 @@ export const App = () => (
               <Route path="fasting" element={<FastingPage />} />
               <Route path="cycle" element={<CyclePage />} />
               <Route path="diet-guide" element={<DietGuidePage />} />
+              <Route path="journal" element={<JournalTodayPage />} />
+              <Route path="journal/history" element={<JournalHistoryPage />} />
               <Route path="children" element={<ChildrenPage />} />
               <Route path="development" element={<DevelopmentPage />} />
               <Route path="immunization" element={<ImmunizationPage />} />

@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { BIBLE_VERSIONS } from '../../data/bibleBooks';
 import type { LectionaryReading } from '../../data/lectionary';
 import { getBook, tbChapterUrl, toRefParam } from '../../lib/bible';
-import { addDays, parseDateKey, todayKey } from '../../lib/date';
+import { addDays, isDateKey, todayKey } from '../../lib/date';
 import { loadDayReadings, readingLabels, type DayReadings } from '../../lib/lectionary';
 import {
   COLOR_LABELS,
@@ -29,6 +29,7 @@ import { Tabs } from '../../shared/components/Tabs';
 import type { Tone } from '../../shared/tones';
 import { useAppData } from '../../store/AppDataContext';
 import { PassageText } from '../bible/PassageText';
+import { useUrlModal } from '../../shared/hooks/useUrlState';
 import { SaintModal } from '../saints/SaintModal';
 import { SaintsList } from '../saints/SaintsList';
 import { useSaints } from '../saints/useSaints';
@@ -50,7 +51,7 @@ const COLOR_SWATCH: Record<LiturgicalColor, string> = {
 
 const READING_TONES: Tone[] = ['violet', 'sky', 'teal', 'amber', 'rose', 'indigo', 'emerald', 'orange', 'pink'];
 
-const isValidDate = (value: string | null): value is string => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(parseDateKey(value).getTime());
+const isValidDate = (value: string | null): value is string => isDateKey(value);
 
 type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; readings: DayReadings };
 
@@ -149,7 +150,9 @@ const DayReadings = () => {
   const saints = useSaints();
   const daySaints = useMemo(() => (saints ? saintsForDay(saints, day) : []), [saints, day]);
   const color = displayColor(day, daySaints);
-  const [openSaint, setOpenSaint] = useState<Saint | null>(null);
+  const saintDetail = useUrlModal('saint');
+  const openSaint = saints?.find((saint) => saint.id === saintDetail.value) ?? null;
+  const setOpenSaint = (saint: Saint) => saintDetail.open(saint.id);
 
   return (
     <>
@@ -266,7 +269,7 @@ const DayReadings = () => {
         splits in the Indonesian Lectionary can differ slightly. Texts are from the bundled
         Bibles; the official Catholic Indonesian text (TB) is linked.
       </p>
-      <SaintModal saint={openSaint} onClose={() => setOpenSaint(null)} />
+      <SaintModal saint={openSaint} onClose={saintDetail.close} />
     </>
   );
 };
@@ -279,7 +282,7 @@ export const DailyReadingsPage = () => {
       <PageHeader
         title="Daily Readings"
         description="Catholic Mass readings for every day (Years A/B/C and I/II), saints of the day, and a short reflection."
-        actions={<Tabs tabs={TABS} value={tab} onChange={(value) => setParams(value === 'day' ? {} : { tab: value }, { replace: true })} />}
+        actions={<Tabs tabs={TABS} value={tab} onChange={(value) => setParams(value === 'day' ? {} : { tab: value }, { preventScrollReset: true })} />}
       />
       {tab === 'day' ? <DayReadings /> : <SaintsList />}
     </>

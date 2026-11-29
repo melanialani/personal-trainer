@@ -18,7 +18,7 @@ import { useToast } from '../../shared/components/ToastProvider';
 import { useAppData } from '../../store/AppDataContext';
 import type { FoodLogEntry, MealType } from '../../types';
 import { AddFoodModal } from '../foods/AddFoodModal';
-import { WaterTracker } from '../water/WaterTracker';
+import { WaterReminder } from '../water/WaterReminder';
 import { DaySummaryCard } from './DaySummaryCard';
 import { MEAL_ICONS, MEAL_TONES } from './mealStyle';
 import { useDaySummary } from './useDaySummary';
@@ -115,7 +115,7 @@ const DiaryContent = () => {
           <div className="hidden lg:block">
             <DaySummaryCard title="Daily summary" totals={totals} burned={burned} targets={targets} />
           </div>
-          <WaterTracker date={date} />
+          <WaterReminder />
           <Card title="Exercise" icon={<Dumbbell />} tone="violet" subtitle={workouts.length ? `${formatKcal(burned)} burned` : 'No exercise logged'}>
             {workouts.length > 0 ? (
               <ul className="space-y-2 text-sm">

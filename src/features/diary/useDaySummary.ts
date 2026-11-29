@@ -14,7 +14,6 @@ export const useDaySummary = (date: string) => {
       workouts,
       totals: sumNutrition(entries),
       burned: sumBy(workouts, (workout) => workout.kcalBurned),
-      waterMl: data.water[date] ?? 0,
     };
-  }, [data.foodLog, data.workoutLog, data.water, date]);
+  }, [data.foodLog, data.workoutLog, date]);
 };

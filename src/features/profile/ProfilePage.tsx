@@ -70,7 +70,7 @@ export const ProfilePage = () => {
       return { ...current, profile, weights, workoutPlan };
     });
     showToast(isNew ? 'Profile created — your plan is ready' : 'Profile saved');
-    if (isNew) navigate('/');
+    if (isNew) navigate('/dashboard');
   };
 
   return (
@@ -93,7 +93,7 @@ export const ProfilePage = () => {
               <Field label="Name" error={visibleErrors.name}>
                 <TextInput value={draft.name} onChange={(e) => setField('name', e.target.value)} placeholder="e.g. Rina" />
               </Field>
-              <Field label="Sex" hint="Used for the BMR formula">
+              <Field isGroup label="Sex" hint="Used for the BMR formula">
                 <Segmented value={draft.sex} options={SEX_OPTIONS} onChange={(value) => setField('sex', value)} />
               </Field>
               <Field label="Birth date" error={visibleErrors.birthDate}>
@@ -114,7 +114,7 @@ export const ProfilePage = () => {
 
           <Card title="Goal" icon={<Target />} tone="pink">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="What do you want to achieve?" className="sm:col-span-2">
+              <Field isGroup label="What do you want to achieve?" className="sm:col-span-2">
                 <Segmented value={draft.goal} options={GOAL_OPTIONS} onChange={(value) => setField('goal', value)} />
               </Field>
               <Field label={isNew ? 'Current weight' : 'Starting weight'} hint={isNew ? undefined : 'Your weight when you started this goal'} error={visibleErrors.startWeightKg}>
@@ -138,9 +138,6 @@ export const ProfilePage = () => {
               )}
               <Field label="Macro style">
                 <Select value={draft.macroPreset} options={MACRO_PRESETS} onValueChange={(value) => setField('macroPreset', value)} />
-              </Field>
-              <Field label="Daily water target" error={visibleErrors.waterTargetMl}>
-                <NumberInput value={draft.waterTargetMl} step={250} onValueChange={(v) => setField('waterTargetMl', v)} suffix="ml" />
               </Field>
             </div>
           </Card>

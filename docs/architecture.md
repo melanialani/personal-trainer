@@ -3,8 +3,9 @@
 ## Features (routes)
 | Route | Folder | What it does |
 | --- | --- | --- |
-| `/` | `features/dashboard` | Welcome screen (no profile) or daily overview: calories ring, today's workout, weight, 7-day calories, water, today's menu |
-| `/diary` | `features/diary` | Food log per meal and date, copy from previous day, water, exercise summary |
+| `/` | `features/home` | Module picker: pick a module, continue where you left off |
+| `/dashboard` | `features/dashboard` | Welcome screen (no profile) or daily overview: calories ring, today's workout, weight, 7-day calories, drink-water reminder, today's menu |
+| `/diary` | `features/diary` | Food log per meal and date, copy from previous day, drink-water reminder, exercise summary |
 | `/lookup` | `features/lookup` | Calorie lookup: built-in DB, Open Food Facts search/barcode, custom foods, "time to burn it off" |
 | `/meal-plan` | `features/meal-plan` | 7-day plan generated from `data/mealTemplates.ts`, swap meal, log to diary, shopping list |
 | `/workouts` | `features/workouts` | Weekly plan from `lib/workoutGenerator.ts`, activity log + chart, exercise library |
@@ -13,6 +14,8 @@
 | `/fasting` | `features/fasting` | Intermittent fasting timer (presets 12:12 … OMAD), past-fast log, 7-day summary (count, average, on target, streak, binge flags), OMAD / binge / late-period notices |
 | `/cycle` | `features/cycle` | Period log, month calendar (logged, estimated end, predicted), cycle day, next period, average cycle/period, ACOG/FIGO flags |
 | `/diet-guide` | `features/diet` | Diet guides from `data/dietGuides.ts` (water vs fat, plateau, IF, OMAD, water before meals, drinks, psyllium, protein milk, slimming herbs, late period) with topic chips and search |
+| `/journal` | `features/journal` | Journal page per day (`?date=`): mood + feelings, period Yes/No + flow + PMS symptoms, weight, writing prompts with voice typing, commitments, "Pray it" (night prayer filled with the answers), question settings |
+| `/journal/history` | `features/journal` | Calendar shared with Cycle (period days + moods), searchable list of pages, open commitments |
 | `/children` | `features/parenting` | Children list (add/edit/delete), per-child summary: stage, vaccines due, vitamin A / deworming, growth status |
 | `/development` | `features/parenting` | Stage picker 0–18 years: CDC milestones checklist (ticked per child), red flags, parenting guide (focus, daily life, tips, do & don't + why, sleep/screen/food) |
 | `/immunization` | `features/parenting` | IDAI 2024 vaccine schedule 0–18 years with per-dose status and dates; vitamin K, vitamin A rounds, deworming, iron, vitamin D, routine checks |
@@ -23,15 +26,29 @@
 | `/rosary` | `features/rosary` | Rosary: today's mysteries by weekday, how to pray, painting + Bible link per mystery |
 | `/bmi` | `features/bmi` | Stand-alone BMI calculator (no profile needed): adult Asia-Pacific + WHO class, healthy weight range; child mode uses WHO BMI-for-age (`lib/growth.ts`) |
 | `/profile` | `features/profile` | Body stats, goal, diet & training preferences, live targets preview |
-| `/settings` | `features/settings` | Export / import (merge or replace), appearance (theme), sample data, delete all |
+| `/settings` | `features/settings` | Back up now, restore (replace only, safety copy, Undo), storage use + move to IndexedDB, appearance, sample data, delete all, app version |
 
 ## Navigation
-- `layout/navItems.ts` groups pages: Fitness, Food & Health, Diet & Cycle, Parenting, Spiritual Guide (≤ 4 pages each). Items with `isSidebarOnly` (BMI Calculator) show in
-  the desktop sidebar but not in the phone bottom bar; phones reach them via in-page links. Settings is outside
-  the groups (gear icon in the phone header and at the top of the desktop sidebar).
-- Phone: the header holds the group switcher; the bottom bar shows only the active group's pages (no "More" menu).
-  `layout/useNavGroup.ts` remembers the last page per group in localStorage `fitplan:nav` (per device, not in
-  backups); tapping the current group goes back to its first page. Desktop: the sidebar lists every group.
+- `/` is the module picker (`features/home/ModulePickerPage.tsx`): one card per module, plus "Continue where you
+  left off". The Fitness dashboard lives at `/dashboard`. Unknown routes redirect to `/`.
+- `layout/navItems.ts` defines the modules (`NAV_GROUPS`): Fitness, Food & Diet, Health, Journal, Parenting, Spiritual Guide.
+  The group id is also its `data-accent` color. Keep ≤ 5 pages per module (phone bottom bar).
+- Inside a module there is one menu: phone bottom bar (`BottomNav`) / desktop sidebar (`Sidebar`, current module only).
+  The phone header (`MobileHeader`) is not a menu: "Modules" (back to the picker), the module name, Settings, theme.
+  The picker and Settings have no bottom bar. `layout/useNavGroup.ts` remembers the last page per module and the
+  last module in localStorage `fitplan:nav` (per device, not in backups).
+- **Back button**: anything that feels like a new screen has its own URL, so the browser Back button returns exactly
+  to the previous view. Use the hooks in `shared/hooks/useUrlState.ts`:
+  - `useUrlModal(key)` for detail modals (`?med=`, `?prayer=`, `?saint=`, `?exercise=`, `?topic=`, `?food=`, `?pray=`, `?questions=`): opening
+    pushes a history entry; × / Back pops it; a modal opened from a shared link closes by removing the query.
+  - `useUrlTab(key, tabs, default)` for page tabs (push; the default tab is left out of the URL).
+  - `useUrlParam` / `useUrlFilters` for search boxes and filters (replace, so Back leaves the page instead of
+    undoing each letter, but returning to the page restores them).
+  Form modals (add/edit) stay plain state. `HashRouter useTransitions={false}`: navigation renders synchronously, so
+  URL-backed inputs never lag; the hooks read the live query (`latestParams`) so two changes in one click both apply.
+- `layout/ScrollRestoration.tsx`: a new page opens at the top; Back/Forward restore that entry's scroll position
+  (retrying while late content loads, stopping when the user scrolls); a query-only change keeps the position. Positions
+  are kept per history entry in sessionStorage `fitplan:scroll`; `/bible` restores its own verse position.
 
 ## Calculations (`src/lib/calc.ts`)
 - BMR: Mifflin-St Jeor. TDEE = BMR × activity factor (1.2 – 1.9).
@@ -71,14 +88,14 @@ plus the user's excluded keywords.
 - Data: `data/medicines.ts` (medicines, filter label maps, Indonesian symptom keywords for search) and `data/careGuides.ts`.
   Content is Indonesian; UI labels are English. Filtering/search logic lives in `lib/medicines.ts`.
 - Each medicine has adult and child doses, meal timing, interactions, warnings and red flags. Static, read-only:
-  nothing is stored in `fitplan:data`.
+  nothing is stored in `AppData`.
 - Guide sections (`CareGuideSection`) may hold `text`, a `table` and `points`; `CareGuideCard` renders all three and
   search covers table cells. Herbal slimming ingredients are `herbal` group entries (one per ingredient, not per product).
 - Tabs: Medicines (one entry per active ingredient), By symptom (`data/symptomGuides.ts`: complaint → ingredients to look
   for on the label, each linking to its medicine entry, plus avoid / self-care / red flags), Care guides. Red-flag lists
   are exported from `medicines.ts` and reused by symptom guides. Every `medicineIds` / `relatedIds` must exist in `MEDICINES`.
 
-## Diet & Cycle
+## Fasting, Cycle & Diet guide
 - Fasting: `AppData.fasting` = `{ targetHours, sessions }`. A session stores local `startAt` / `endAt` strings
   (`YYYY-MM-DDTHH:mm`, no time zone) and `targetHours`; no `endAt` = running. Logic in `lib/fasting.ts`; writes go through
   `features/fasting/useFasting.ts` (`update`). A fast ended in its first minute is dropped.
@@ -86,6 +103,20 @@ plus the user's excluded keywords.
   `lib/cycle.ts` averages the last ≤ 6 plausible cycles (15–90 days; default 28 / period 5) and raises flags from
   `data/cycle.ts` (ACOG CO 651, FIGO 2018). Predictions are calendar averages only (no fertile window).
 - Diet guides: `data/dietGuides.ts` (Indonesian, sources in the file header), shown by `features/diet/DietGuidePage.tsx`.
+
+## Journal
+- Data: `AppData.journal` = `JournalEntry[]` (one per date: `mood` 1–5, `feelings`, `symptoms`, `flow`, `answers`
+  prompt id → text, `commitments` with optional `dueDate` / `doneDate`) and `AppData.journalPrefs.hiddenPrompts`.
+  Prompt, feeling and symptom ids in `data/journal.ts` are stored in user data: never rename them.
+- One source of truth: period days are written to `periods` (`lib/journal.ts` `setPeriodDay`: extend / join / trim
+  ranges; a middle day of a logged period is edited on the Cycle page) and weight to `weights` (one per date). Cycle and
+  Journal use the same calendar (`features/cycle/CycleCalendar.tsx`, `journal` prop adds the mood emoji).
+- `features/journal/useJournalDay.ts` keeps the day as a draft and saves 0.5 s after the last change (and at once when the
+  day changes or the page closes); empty pages are not stored (`putEntry`).
+- "Pray it" fills the six blanks of the personal prayer `doa-malam-bicara-dengan-tuhan` in `NIGHT_PRAYER_BLANKS` order and
+  adds "Permohonanku" before "Amin." (`fillNightPrayer`).
+- Voice typing: `shared/hooks/useDictation.ts` (Web Speech API, `id-ID`, needs internet; Chrome/Edge/Safari, not Firefox,
+  where the mic button hides) used by `shared/components/DictationTextArea.tsx`. No audio is stored.
 
 ## Parenting
 - Data: `AppData.parenting` = `{ children: Child[], activeChildId }`. A child holds `measurements`, `vaccines`
@@ -112,8 +143,8 @@ plus the user's excluded keywords.
 - Text must meet WCAG AA (4.5:1) in both themes.
 
 ## Colors & UI conventions
-- Module accents: each nav group has a color (Fitness emerald, Food & Health orange, Diet & Cycle pink, Parenting
-  sky, Spiritual violet). `AppLayout` sets `data-accent="<group id>"` on `<html>`; `index.css` remaps the whole
+- Module accents: each module has a color (Fitness emerald, Food & Diet orange, Health pink, Journal amber,
+  Parenting sky, Spiritual violet). `AppLayout` sets `data-accent="<group id>"` on `<html>`; `index.css` remaps the whole
   `brand-*` scale (plus `brand-ink`, `--grad-from/--grad-to`) under it, light and dark. So `brand-*` classes and
   `COLORS.brand*` always mean "this module's color". Sidebar groups and header group pills set their own `data-accent`.
   White text only on `brand-700`/`-800` (≥ 4.5:1 in every accent). Gradients (`bg-accent-gradient`) are for icons
@@ -129,8 +160,8 @@ plus the user's excluded keywords.
   text field and a shrunk screen: Chrome/Safari shrink the visual viewport, Firefox on Android the window). Modals size
   themselves to the visible viewport (`useVisualViewport`). Page-level search fields do not autofocus on touch screens.
 - No `backdrop-filter` (`backdrop-blur`) on sticky/fixed bars: Firefox on Android paints them as an empty strip.
-- The phone header is `position: fixed` (not sticky; `<main>` is padded by its height) and `layout/ScrollToTop.tsx`
-  opens every page at the top: both avoid Firefox-for-Android leaving a blank strip where its toolbar slid away.
+- The phone header is `position: fixed` (not sticky; `<main>` is padded by its height) and `layout/ScrollRestoration.tsx`
+  opens new pages at the top: both avoid Firefox-for-Android leaving a blank strip where its toolbar slid away.
 - Extra color layers: `bg-accent-strong` (filled buttons, active pills; white text ≥ 4.5:1), `bg-rainbow` lines on the
   phone header/bottom nav, `TONE_WASH` header/tile washes and `TONE_BORDER` tinted borders (light mode), gradient
   calorie ring and progress bars (`COLORS.brandGradient`). Light page background is a faint pink-lavender.
@@ -138,8 +169,23 @@ plus the user's excluded keywords.
 ## Food data
 Food names and serving labels are Indonesian; ids are stable English slugs (searchable). Categories stay English (UI).
 
-## Backup format
-`{ "app": "fitplan", "exportedAt": ISO, "data": AppData }`
+## Storage & backup
+- `lib/persistence.ts` reads/writes the whole `AppData` as JSON text. Mode per device in localStorage `fitplan:storage`:
+  `indexeddb` (db `fitplan`, store `kv`, key `data`) or absent = localStorage `fitplan:data`. New installs use IndexedDB
+  (falls back to localStorage when unavailable). Moving (`migrateToIndexedDb`) writes, reads back, compares, then flips the
+  flag; the localStorage copy stays until "Delete old copy". If IndexedDB cannot be opened, `loadError` is set and the
+  store stops saving (so the real data is never overwritten).
+- `store/AppDataContext.tsx` loads asynchronously (blank frame until ready), saves after each change in order
+  (`saveQueue`), syncs tabs (`BroadcastChannel('fitplan')` / `storage` events), and exposes `storage`, `replaceAll`
+  (save first, then show), `migrateStorage`, `deleteLegacyCopy`. Data without `ownerId` gets one on load.
+- Backup file: `{ "app": "fitplan", "appVersion", "schemaVersion", "exportedAt": ISO, "data": AppData }`
+  (`lib/storage.ts`: `serializeBackup`, `parseBackupFile`, `describeOwnerMismatch`). `SCHEMA_VERSION` 2 dropped
+  `water` and `profile.waterTargetMl`; older files are converted by `normalizeData`, newer ones refused.
+- `lib/backup.ts`: `deliverBackup` (share sheet on touch devices that can share files, else download),
+  `downloadSafetyCopy`, per-device `fitplan:backup` (`lastBackupAt`, `fingerprint`, `lastPromptDay`) and `shouldRemind`.
+  `features/backup/BackupReminder.tsx` (rendered by `AppLayout`) shows at most once a day, only when the data fingerprint
+  (Bible reading position excluded) differs from the last backup.
+- Forms: `Field isGroup` for option-button rows (Segmented), so the label does not rename the first button.
 
 ## Spiritual guide (Catholic)
 - Bible texts: `public/bible/<version>/<BOOK>.json` (`{ "chapter": [[verse, text], ...] }`), fetched per book on demand

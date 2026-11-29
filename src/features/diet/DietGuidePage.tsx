@@ -1,7 +1,8 @@
 import { BookOpen, ShieldAlert } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useUrlModal, useUrlParam } from '../../shared/hooks/useUrlState';
 import { DIET_GUIDES, DIET_TOPICS } from '../../data/dietGuides';
-import type { Medicine } from '../../data/medicines';
+import { MEDICINES, type Medicine } from '../../data/medicines';
 import { pluralize } from '../../lib/format';
 import { ANY, filterGuides } from '../../lib/medicines';
 import { Card } from '../../shared/components/Card';
@@ -15,9 +16,11 @@ import { CareGuideCard } from '../medicine/CareGuideCard';
 import { MedicineDetailModal } from '../medicine/MedicineDetailModal';
 
 export const DietGuidePage = () => {
-  const [query, setQuery] = useState('');
-  const [topicId, setTopicId] = useState<string>(ANY);
-  const [selected, setSelected] = useState<Medicine | null>(null);
+  const [query, setQuery] = useUrlParam('q');
+  const [topicId, setTopicId] = useUrlParam('topic', ANY);
+  const detail = useUrlModal('med');
+  const selected = MEDICINES.find((medicine) => medicine.id === detail.value) ?? null;
+  const setSelected = (medicine: Medicine) => detail.open(medicine.id);
 
   const guides = useMemo(() => {
     const topic = DIET_TOPICS.find((t) => t.id === topicId);
@@ -80,7 +83,7 @@ export const DietGuidePage = () => {
         </div>
       )}
 
-      <MedicineDetailModal medicine={selected} onSelect={setSelected} onClose={() => setSelected(null)} />
+      <MedicineDetailModal medicine={selected} onSelect={setSelected} onClose={detail.close} />
     </>
   );
 };

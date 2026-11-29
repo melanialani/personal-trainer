@@ -52,7 +52,6 @@ export interface Profile {
   isHalal: boolean;
   /** Lower-case keywords; foods whose name contains one are excluded from meal plans. */
   excludedKeywords: string[];
-  waterTargetMl: number;
   workout: WorkoutPreferences;
 }
 
@@ -249,14 +248,53 @@ export interface PeriodEntry {
   note?: string;
 }
 
+/** 1 = very bad … 5 = very good. */
+export type MoodLevel = 1 | 2 | 3 | 4 | 5;
+
+export type PeriodFlow = 'light' | 'medium' | 'heavy';
+
+export interface JournalCommitment {
+  id: string;
+  text: string;
+  /** When it should be done (YYYY-MM-DD); unset = no date. */
+  dueDate?: string;
+  /** Day it was ticked off. */
+  doneDate?: string;
+}
+
+/**
+ * One journal page per day. Period days live in `periods` and weight in `weights` (one source of truth each);
+ * the journal form reads and writes those directly.
+ */
+export interface JournalEntry {
+  id: string;
+  date: string;
+  mood?: MoodLevel;
+  /** Feeling ids from `data/journal.ts`. */
+  feelings: string[];
+  /** PMS / cycle symptom ids from `data/journal.ts`. */
+  symptoms: string[];
+  flow?: PeriodFlow;
+  /** Prompt id (`data/journal.ts`) → the user's words. */
+  answers: Record<string, string>;
+  commitments: JournalCommitment[];
+  updatedAt: string;
+}
+
+export interface JournalPrefs {
+  /** Prompt ids the user chose to hide. */
+  hiddenPrompts: string[];
+}
+
 export interface AppData {
-  version: 1;
+  /** Schema version (`SCHEMA_VERSION` in lib/storage.ts). */
+  version: number;
+  /** Random id made when this data set was started; tells a restore whether a backup comes from the same person. */
+  ownerId: string;
   profile: Profile | null;
   weights: WeightEntry[];
   foodLog: FoodLogEntry[];
   workoutLog: WorkoutLogEntry[];
-  /** Water intake in ml keyed by date (YYYY-MM-DD). */
-  water: Record<string, number>;
   customFoods: FoodItem[];
   favoriteFoodIds: string[];
   mealPlan: MealPlan | null;
@@ -265,4 +303,6 @@ export interface AppData {
   parenting: ParentingState;
   fasting: FastingState;
   periods: PeriodEntry[];
+  journal: JournalEntry[];
+  journalPrefs: JournalPrefs;
 }

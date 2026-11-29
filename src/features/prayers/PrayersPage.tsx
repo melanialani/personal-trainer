@@ -1,5 +1,6 @@
 import { HandHeart } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useUrlModal, useUrlParam } from '../../shared/hooks/useUrlState';
 import { PRAYER_CATEGORY_LABELS, PRAYERS, type Prayer, type PrayerCategory } from '../../data/prayers';
 import { pluralize } from '../../lib/format';
 import { searchPrayers } from '../../lib/prayers';
@@ -18,9 +19,12 @@ const CATEGORIES = (Object.keys(PRAYER_CATEGORY_LABELS) as PrayerCategory[]).fil
 const previewLine = (text: string) => text.split('\n').find((line) => line.trim())?.replace(/^\s*[A-Z]\s*[:/.]\s*/, '') ?? '';
 
 export const PrayersPage = () => {
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<PrayerCategory | 'all'>('all');
-  const [selected, setSelected] = useState<Prayer | null>(null);
+  const [query, setQuery] = useUrlParam('q');
+  const [rawCategory, setCategory] = useUrlParam('category', 'all');
+  const category = ((CATEGORIES as string[]).includes(rawCategory) ? rawCategory : 'all') as PrayerCategory | 'all';
+  const detail = useUrlModal('prayer');
+  const selected = PRAYERS.find((prayer) => prayer.id === detail.value) ?? null;
+  const setSelected = (prayer: Prayer) => detail.open(prayer.id);
 
   const prayers = useMemo(() => searchPrayers(PRAYERS, query, category), [query, category]);
 
@@ -81,7 +85,7 @@ export const PrayersPage = () => {
         the book. Prayers under Doa Pribadi are personal prayers, not official Church texts.
       </p>
 
-      <PrayerModal prayer={selected} onClose={() => setSelected(null)} />
+      <PrayerModal prayer={selected} onClose={detail.close} />
     </>
   );
 };

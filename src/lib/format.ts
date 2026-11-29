@@ -25,3 +25,16 @@ export const foldAccents = (text: string): string =>
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
+
+/** "850 KB", "1.2 MB", "3.4 GB" (1 KB = 1024 bytes). */
+export const formatBytes = (bytes: number): string => {
+  if (bytes < 1024) return `${formatNumber(bytes)} B`;
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${formatNumber(value, value < 10 ? 1 : 0)} ${units[unit]}`;
+};

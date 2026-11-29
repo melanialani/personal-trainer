@@ -1,23 +1,53 @@
 import { ALL_EQUIPMENT } from '../data/exercises';
 import { BIBLE_VERSIONS } from '../data/bibleBooks';
-import type { AppData, BibleState, Child, Equipment, FastingSession, FastingState, ParentingState, PeriodEntry, Profile, VerseNote, WorkoutPlan } from '../types';
-import { todayKey } from './date';
+import type {
+  AppData,
+  BibleState,
+  Child,
+  Equipment,
+  FastingSession,
+  FastingState,
+  FoodItem,
+  JournalCommitment,
+  JournalEntry,
+  JournalPrefs,
+  MoodLevel,
+  PeriodFlow,
+  FoodLogEntry,
+  MealPlan,
+  ParentingState,
+  PeriodEntry,
+  Profile,
+  VerseNote,
+  WeightEntry,
+  WorkoutLogEntry,
+  WorkoutPlan,
+} from '../types';
+import { isDateKey, todayKey } from './date';
 
-// Keys and app id keep the old "fitplan" name so saved data and existing backups keep working.
-const STORAGE_KEY = 'fitplan:data';
+// The backup app id keeps the old "fitplan" name so existing backups keep working.
 const EXPORT_APP_ID = 'fitplan';
+
+/**
+ * Shape version of AppData. Bump when a change needs more than a default (normalizeData converts older data).
+ * 2: water log and water target removed, ownerId added.
+ */
+export const SCHEMA_VERSION = 2;
+
+/** Version of the app (package.json), injected by Vite. */
+export const APP_VERSION: string = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
 
 export const DEFAULT_FASTING_HOURS = 16;
 
 const createDefaultBible = (): BibleState => ({ versionId: BIBLE_VERSIONS[0].id, bookId: 'MAT', chapter: 1, verse: 1, notes: {} });
 
 export const createEmptyData = (): AppData => ({
-  version: 1,
+  version: SCHEMA_VERSION,
+  ownerId: '',
   profile: null,
   weights: [],
   foodLog: [],
   workoutLog: [],
-  water: {},
   customFoods: [],
   favoriteFoodIds: [],
   mealPlan: null,
@@ -26,6 +56,8 @@ export const createEmptyData = (): AppData => ({
   parenting: { children: [], activeChildId: '' },
   fasting: { targetHours: DEFAULT_FASTING_HOURS, sessions: [] },
   periods: [],
+  journal: [],
+  journalPrefs: { hiddenPrompts: [] },
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -41,7 +73,8 @@ const normalizeEquipment = (value: unknown): Equipment[] => {
 
 const normalizeProfile = (raw: unknown): Profile | null => {
   if (!isRecord(raw)) return null;
-  const profile = raw as unknown as Profile;
+  // Schema 1 profiles had a daily water target; it is no longer used.
+  const { waterTargetMl: _unused, ...profile } = raw as unknown as Profile & { waterTargetMl?: number };
   const workout = (isRecord(raw.workout) ? raw.workout : {}) as Partial<Profile['workout']>;
   return {
     ...profile,
@@ -85,7 +118,6 @@ const normalizeBible = (raw: unknown): BibleState => {
   };
 };
 
-const isDateKey = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
 const pickDateMap = (raw: unknown): Record<string, string> => {
   const map: Record<string, string> = {};
@@ -154,96 +186,194 @@ const normalizePeriods = (raw: unknown): PeriodEntry[] =>
     note: typeof entry.note === 'string' && entry.note ? entry.note : undefined,
   }));
 
-/** Fills missing fields with defaults so older or partial data keeps working. */
+const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+
+const keepValid = <T>(raw: unknown, isValid: (item: Record<string, unknown>) => boolean): T[] =>
+  Array.isArray(raw) ? (raw.filter((item) => isRecord(item) && isValid(item)) as T[]) : [];
+
+const hasIdAndDate = (item: Record<string, unknown>) => typeof item.id === 'string' && isDateKey(item.date);
+
+const hasNutrition = (item: Record<string, unknown>) =>
+  isFiniteNumber(item.kcal) && isFiniteNumber(item.protein) && isFiniteNumber(item.carbs) && isFiniteNumber(item.fat);
+
+const isWeightEntry = (item: Record<string, unknown>) => hasIdAndDate(item) && isFiniteNumber(item.weightKg) && item.weightKg > 0;
+
+const isFoodLogEntry = (item: Record<string, unknown>) =>
+  hasIdAndDate(item) && typeof item.name === 'string' && typeof item.meal === 'string' && isFiniteNumber(item.servings) && hasNutrition(item);
+
+const isWorkoutLogEntry = (item: Record<string, unknown>) =>
+  hasIdAndDate(item) && typeof item.name === 'string' && isFiniteNumber(item.durationMin) && isFiniteNumber(item.kcalBurned) && Array.isArray(item.exercises);
+
+const isFoodItem = (item: Record<string, unknown>) => typeof item.id === 'string' && typeof item.name === 'string' && hasNutrition(item);
+
+const normalizeMealPlan = (raw: unknown): MealPlan | null =>
+  isRecord(raw) && Array.isArray(raw.days) && raw.days.every(isRecord) ? (raw as unknown as MealPlan) : null;
+
+const isMood = (value: unknown): value is MoodLevel => value === 1 || value === 2 || value === 3 || value === 4 || value === 5;
+const isFlow = (value: unknown): value is PeriodFlow => value === 'light' || value === 'medium' || value === 'heavy';
+const pickStrings = (raw: unknown): string[] => (Array.isArray(raw) ? raw.filter((item): item is string => typeof item === 'string') : []);
+
+const normalizeCommitment = (raw: unknown): JournalCommitment | null => {
+  if (!isRecord(raw) || typeof raw.id !== 'string' || typeof raw.text !== 'string') return null;
+  return {
+    id: raw.id,
+    text: raw.text,
+    dueDate: isDateKey(raw.dueDate) ? raw.dueDate : undefined,
+    doneDate: isDateKey(raw.doneDate) ? raw.doneDate : undefined,
+  };
+};
+
+const normalizeJournalEntry = (raw: unknown): JournalEntry | null => {
+  if (!isRecord(raw) || typeof raw.id !== 'string' || !isDateKey(raw.date)) return null;
+  const answers: Record<string, string> = {};
+  if (isRecord(raw.answers)) Object.entries(raw.answers).forEach(([key, value]) => typeof value === 'string' && (answers[key] = value));
+  return {
+    id: raw.id,
+    date: raw.date,
+    mood: isMood(raw.mood) ? raw.mood : undefined,
+    feelings: pickStrings(raw.feelings),
+    symptoms: pickStrings(raw.symptoms),
+    flow: isFlow(raw.flow) ? raw.flow : undefined,
+    answers,
+    commitments: Array.isArray(raw.commitments) ? raw.commitments.map(normalizeCommitment).filter((item): item is JournalCommitment => item !== null) : [],
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : '',
+  };
+};
+
+const normalizeJournal = (raw: unknown): JournalEntry[] =>
+  Array.isArray(raw) ? raw.map(normalizeJournalEntry).filter((entry): entry is JournalEntry => entry !== null) : [];
+
+const normalizeJournalPrefs = (raw: unknown): JournalPrefs => ({ hiddenPrompts: isRecord(raw) ? pickStrings(raw.hiddenPrompts) : [] });
+
+/**
+ * Fills missing fields with defaults and drops malformed records, so older, partial or hand-edited data keeps
+ * working. Every record the app itself writes must pass unchanged (covered by storage.test.ts).
+ */
 export const normalizeData = (raw: unknown): AppData => {
   const empty = createEmptyData();
   if (!isRecord(raw)) return empty;
-  const pickArray = <K extends keyof AppData>(key: K): AppData[K] =>
-    (Array.isArray(raw[key]) ? raw[key] : empty[key]) as AppData[K];
   return {
-    version: 1,
+    version: SCHEMA_VERSION,
+    ownerId: typeof raw.ownerId === 'string' ? raw.ownerId : '',
     profile: normalizeProfile(raw.profile),
-    weights: pickArray('weights'),
-    foodLog: pickArray('foodLog'),
-    workoutLog: pickArray('workoutLog'),
-    water: isRecord(raw.water) ? (raw.water as AppData['water']) : {},
-    customFoods: pickArray('customFoods'),
-    favoriteFoodIds: pickArray('favoriteFoodIds'),
-    mealPlan: isRecord(raw.mealPlan) ? (raw.mealPlan as unknown as AppData['mealPlan']) : null,
+    weights: keepValid<WeightEntry>(raw.weights, isWeightEntry),
+    foodLog: keepValid<FoodLogEntry>(raw.foodLog, isFoodLogEntry),
+    workoutLog: keepValid<WorkoutLogEntry>(raw.workoutLog, isWorkoutLogEntry),
+    customFoods: keepValid<FoodItem>(raw.customFoods, isFoodItem),
+    favoriteFoodIds: Array.isArray(raw.favoriteFoodIds) ? raw.favoriteFoodIds.filter((id): id is string => typeof id === 'string') : [],
+    mealPlan: normalizeMealPlan(raw.mealPlan),
     workoutPlan: normalizeWorkoutPlan(raw.workoutPlan),
     bible: normalizeBible(raw.bible),
     parenting: normalizeParenting(raw.parenting),
     fasting: normalizeFasting(raw.fasting),
     periods: normalizePeriods(raw.periods),
+    journal: normalizeJournal(raw.journal),
+    journalPrefs: normalizeJournalPrefs(raw.journalPrefs),
   };
 };
 
-export const loadData = (): AppData => {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? normalizeData(JSON.parse(stored)) : createEmptyData();
-  } catch {
-    return createEmptyData();
+/** True when the data holds anything the user entered (a fresh install has none). */
+export const hasUserData = (data: AppData): boolean =>
+  data.profile !== null ||
+  data.weights.length > 0 ||
+  data.foodLog.length > 0 ||
+  data.workoutLog.length > 0 ||
+  data.customFoods.length > 0 ||
+  data.mealPlan !== null ||
+  data.workoutPlan !== null ||
+  Object.keys(data.bible.notes).length > 0 ||
+  data.parenting.children.length > 0 ||
+  data.fasting.sessions.length > 0 ||
+  data.periods.length > 0 ||
+  data.journal.length > 0;
+
+/** Size of the data as stored (UTF-8 bytes of its JSON). */
+export const dataSizeBytes = (data: AppData): number => new Blob([JSON.stringify(data)]).size;
+
+/**
+ * Fingerprint of the user's records, used to tell whether anything changed since the last backup.
+ * The Bible reading position is left out: it moves while reading and is not worth a backup reminder.
+ */
+export const dataFingerprint = (data: AppData): string => {
+  const { versionId: _v, bookId: _b, chapter: _c, verse: _vs, ...bible } = data.bible;
+  const text = JSON.stringify({ ...data, bible });
+  // FNV-1a, 32 bit: fast and good enough to detect a change (not for security).
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
   }
+  return `${text.length.toString(36)}-${(hash >>> 0).toString(36)}`;
 };
 
-export const saveData = (data: AppData): boolean => {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    return true;
-  } catch {
-    return false;
-  }
-};
+export interface BackupFile {
+  app: typeof EXPORT_APP_ID;
+  appVersion: string;
+  schemaVersion: number;
+  exportedAt: string;
+  data: AppData;
+}
 
-export const exportData = (data: AppData): void => {
-  const payload = { app: EXPORT_APP_ID, exportedAt: new Date().toISOString(), data };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `lifeplan-backup-${todayKey()}.json`;
-  link.click();
-  URL.revokeObjectURL(url);
-};
+export const createBackupFile = (data: AppData, now = new Date()): BackupFile => ({
+  app: EXPORT_APP_ID,
+  appVersion: APP_VERSION,
+  schemaVersion: SCHEMA_VERSION,
+  exportedAt: now.toISOString(),
+  data,
+});
 
-/** Parses an exported backup file. Throws with a user-facing message when invalid. */
-export const parseImportFile = (text: string): AppData => {
+export const backupFileName = (prefix = 'lifeplan-backup'): string => `${prefix}-${todayKey()}.json`;
+
+export const serializeBackup = (data: AppData): string => JSON.stringify(createBackupFile(data), null, 2);
+
+/** Backups larger than this are refused (far above any real data; guards against picking a wrong, huge file). */
+export const MAX_BACKUP_BYTES = 200 * 1024 * 1024;
+
+export interface ParsedBackup {
+  data: AppData;
+  exportedAt: string | null;
+  appVersion: string | null;
+}
+
+/** Parses a backup file. Throws with a user-facing message when it cannot be restored. */
+export const parseBackupFile = (text: string): ParsedBackup => {
+  if (text.length > MAX_BACKUP_BYTES) throw new Error('This file is too large to be a LifePlan backup.');
+  if (text.trim() === '') throw new Error('The file is empty.');
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new Error('The file is not valid JSON.');
+    throw new Error('The file is not a valid backup (it may be damaged or incomplete).');
   }
   if (!isRecord(parsed) || parsed.app !== EXPORT_APP_ID || !isRecord(parsed.data)) {
     throw new Error('This file is not a LifePlan backup.');
   }
-  return normalizeData(parsed.data);
+  const version = parsed.data.version;
+  if (typeof version === 'number' && version > SCHEMA_VERSION) {
+    throw new Error('This backup was made by a newer version of LifePlan. Reload the app to update it, then try again.');
+  }
+  return {
+    data: normalizeData(parsed.data),
+    exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : null,
+    appVersion: typeof parsed.appVersion === 'string' ? parsed.appVersion : null,
+  };
 };
 
-const mergeById = <T extends { id: string }>(current: T[], incoming: T[]): T[] => {
-  const map = new Map(current.map((item) => [item.id, item]));
-  incoming.forEach((item) => map.set(item.id, item));
-  return Array.from(map.values());
-};
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/** Merges a backup into current data; imported records win on conflict. */
-export const mergeData = (current: AppData, incoming: AppData): AppData => ({
-  version: 1,
-  profile: incoming.profile ?? current.profile,
-  weights: mergeById(current.weights, incoming.weights),
-  foodLog: mergeById(current.foodLog, incoming.foodLog),
-  workoutLog: mergeById(current.workoutLog, incoming.workoutLog),
-  water: { ...current.water, ...incoming.water },
-  customFoods: mergeById(current.customFoods, incoming.customFoods),
-  favoriteFoodIds: Array.from(new Set([...current.favoriteFoodIds, ...incoming.favoriteFoodIds])),
-  mealPlan: incoming.mealPlan ?? current.mealPlan,
-  workoutPlan: incoming.workoutPlan ?? current.workoutPlan,
-  bible: { ...current.bible, notes: { ...current.bible.notes, ...incoming.bible.notes } },
-  parenting: {
-    children: mergeById(current.parenting.children, incoming.parenting.children),
-    activeChildId: current.parenting.activeChildId || incoming.parenting.activeChildId,
-  },
-  fasting: { targetHours: current.fasting.targetHours, sessions: mergeById(current.fasting.sessions, incoming.fasting.sessions) },
-  periods: mergeById(current.periods, incoming.periods),
-});
+/**
+ * Explains why a backup looks like it belongs to someone else (or another device's separate data), or null.
+ * Only matters when this browser already holds data that a restore would replace.
+ */
+export const describeOwnerMismatch = (current: AppData, incoming: AppData): string | null => {
+  if (!hasUserData(current) || !hasUserData(incoming)) return null;
+  const currentName = current.profile?.name ?? '';
+  const incomingName = incoming.profile?.name ?? '';
+  if (currentName && incomingName && !sameName(currentName, incomingName)) {
+    return `The backup belongs to "${incomingName}", but the data in this browser belongs to "${currentName}".`;
+  }
+  if (current.ownerId && incoming.ownerId && current.ownerId !== incoming.ownerId) {
+    return 'The backup was started on a different device or by a different person than the data in this browser.';
+  }
+  return null;
+};

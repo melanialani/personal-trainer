@@ -1,6 +1,6 @@
 import { CheckCircle2, Dumbbell, Moon, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
-import { equipmentSummary, type Exercise } from '../../data/exercises';
+import { EXERCISES, equipmentSummary, type Exercise } from '../../data/exercises';
 import { GOAL_OPTIONS } from '../../lib/calc';
 import { addDays, startOfWeek, todayKey, WEEKDAY_NAMES, weekdayIndex } from '../../lib/date';
 import { stageIndexFromId } from '../../lib/trainingProgress';
@@ -25,6 +25,7 @@ import { useProfile } from '../../shared/hooks/useProfile';
 import type { Tone } from '../../shared/tones';
 import { useAppData } from '../../store/AppDataContext';
 import type { FitnessLevel, WorkoutPlanDay } from '../../types';
+import { useUrlModal } from '../../shared/hooks/useUrlState';
 import { ExerciseInfoModal } from './ExerciseInfoModal';
 import { PlanDayExercises } from './PlanDayExercises';
 import { SessionEstimate } from './SessionEstimate';
@@ -38,7 +39,9 @@ export const WorkoutPlanTab = () => {
   const { data, update } = useAppData();
   const confirm = useConfirm();
   const showToast = useToast();
-  const [shownExercise, setShownExercise] = useState<Exercise | null>(null);
+  const exerciseDetail = useUrlModal('exercise');
+  const shownExercise = EXERCISES.find((exercise) => exercise.id === exerciseDetail.value) ?? null;
+  const setShownExercise = (exercise: Exercise) => exerciseDetail.open(exercise.id);
   const [loggingDay, setLoggingDay] = useState<WorkoutPlanDay | null>(null);
   const profile = useProfile();
   const plan = data.workoutPlan;
@@ -197,7 +200,7 @@ export const WorkoutPlanTab = () => {
           );
         })}
       </div>
-      <ExerciseInfoModal exercise={shownExercise} onClose={() => setShownExercise(null)} />
+      <ExerciseInfoModal exercise={shownExercise} onClose={exerciseDetail.close} />
       <WorkoutLogModal isOpen={loggingDay !== null} planDay={loggingDay} onClose={() => setLoggingDay(null)} />
     </>
   );
