@@ -148,10 +148,78 @@ test.describe('Finance · Emergency Fund', () => {
   });
 });
 
+/** Mocks the world gold price sources; returns a counter of gold-api requests. `fail` answers 503. */
+const mockWorldPrice = async (page: Page, mode: 'ok' | 'fail') => {
+  const calls = { count: 0 };
+  const cors = { 'access-control-allow-origin': '*' };
+  await page.route('**/api.gold-api.com/**', (route) => {
+    calls.count += 1;
+    return mode === 'fail'
+      ? route.fulfill({ status: 503, headers: cors, body: 'busy' })
+      : route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ price: 3110.34768, updatedAt: '2026-12-14T07:48:00Z' }) });
+  });
+  await page.route('**/api.frankfurter.dev/**', (route) =>
+    mode === 'fail'
+      ? route.fulfill({ status: 503, headers: cors, body: 'busy' })
+      : route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ date: '2026-12-11', rates: { IDR: 20_000 } }) }),
+  );
+  return calls;
+};
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Gold
 // ---------------------------------------------------------------------------------------------------------------------
 test.describe('Finance · Gold', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockWorldPrice(page, 'ok');
+  });
+
+  test('world price: shown from both sources, cached for the next visit, and usable as today\'s price', async ({ page, errors }) => {
+    await page.unrouteAll();
+    const calls = await mockWorldPrice(page, 'ok');
+    await seed(page, { finance: { goldPurchases: GOLD } });
+    await go(page, '/finance/gold');
+    // 3.110,34768 USD/oz × 20.000 ÷ 31,1034768 = Rp 2.000.000 / g
+    const world = card(page, 'World gold price today');
+    await expect(page.getByTestId('world-gold-price')).toHaveText(/≈ Rp 2\.000\.000/);
+    await expect(world).toContainText('gold-api.com');
+    await world.getByRole('button', { name: "Use as today's price" }).click();
+    await expect(toast(page, 'World price used')).toBeVisible();
+    await expect(tile(page, 'Worth today')).toContainText('Rp 6.000.000');
+    await waitForSave(page, (data) => data?.finance?.goldBuybackPrice === 2_000_000 && data.finance.goldPriceDate === todayKey());
+
+    // Reopening within the hour uses the cached price (the dev server's StrictMode may fetch twice on the first load).
+    const afterFirstLoad = calls.count;
+    expect(afterFirstLoad).toBeGreaterThan(0);
+    await page.reload();
+    await expect(page.getByTestId('world-gold-price')).toHaveText(/≈ Rp 2\.000\.000/);
+    await page.waitForTimeout(500);
+    expect(calls.count).toBe(afterFirstLoad);
+    await world.getByRole('button', { name: 'Refresh world gold price' }).click();
+    await expect.poll(() => calls.count).toBe(afterFirstLoad + 1);
+    expect(errors).toEqual([]);
+  });
+
+  test('world price: a failure shows a friendly message and manual entry still works', async ({ page, errors }) => {
+    await page.unrouteAll();
+    await mockWorldPrice(page, 'fail');
+    await go(page, '/finance/gold');
+    await expect(page.getByText('Could not load the world price')).toBeVisible();
+    await expect(page.getByTestId('world-gold-price')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Update price' }).click();
+    await dialog(page, "Today's gold price").getByLabel('Buyback price per gram').fill('2100000');
+    await dialog(page, "Today's gold price").getByRole('button', { name: 'Save' }).click();
+    await expect(toast(page, 'Gold price updated')).toBeVisible();
+
+    // Service back: Refresh loads it.
+    await page.unrouteAll();
+    await mockWorldPrice(page, 'ok');
+    await card(page, 'World gold price today').getByRole('button', { name: 'Refresh world gold price' }).click();
+    await expect(page.getByTestId('world-gold-price')).toHaveText(/≈ Rp 2\.000\.000/);
+    await expect(page.getByText('Could not load the world price')).toHaveCount(0);
+    expect(errors.filter((error) => !/503|busy/i.test(error))).toEqual([]);
+  });
+
   test('adds a purchase after validation; cancel adds nothing', async ({ page, errors }) => {
     await go(page, '/finance/gold');
     await expect(page.getByText('No gold purchases yet')).toBeVisible();

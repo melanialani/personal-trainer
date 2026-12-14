@@ -1,36 +1,39 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { BiblePage } from './features/bible/BiblePage';
-import { BmiPage } from './features/bmi/BmiPage';
-import { CyclePage } from './features/cycle/CyclePage';
-import { DietGuidePage } from './features/diet/DietGuidePage';
-import { FastingPage } from './features/fasting/FastingPage';
-import { EmergencyFundPage } from './features/finance/EmergencyFundPage';
-import { FinanceGuidePage } from './features/finance/FinanceGuidePage';
-import { GoldPage } from './features/finance/GoldPage';
-import { SavingsSimulatorPage } from './features/finance/SavingsSimulatorPage';
-import { ChildrenPage } from './features/parenting/ChildrenPage';
-import { DevelopmentPage } from './features/parenting/DevelopmentPage';
-import { GrowthPage } from './features/parenting/GrowthPage';
-import { ImmunizationPage } from './features/parenting/ImmunizationPage';
-import { DashboardPage } from './features/dashboard/DashboardPage';
 import { ModulePickerPage } from './features/home/ModulePickerPage';
-import { JournalHistoryPage } from './features/journal/JournalHistoryPage';
-import { JournalTodayPage } from './features/journal/JournalTodayPage';
-import { DiaryPage } from './features/diary/DiaryPage';
-import { LookupPage } from './features/lookup/LookupPage';
-import { MedicinePage } from './features/medicine/MedicinePage';
-import { MealPlanPage } from './features/meal-plan/MealPlanPage';
-import { DailyReadingsPage } from './features/readings/DailyReadingsPage';
-import { PrayersPage } from './features/prayers/PrayersPage';
-import { ProfilePage } from './features/profile/ProfilePage';
-import { RosaryPage } from './features/rosary/RosaryPage';
-import { SettingsPage } from './features/settings/SettingsPage';
-import { WeightPage } from './features/weight/WeightPage';
-import { WorkoutsPage } from './features/workouts/WorkoutsPage';
 import { AppLayout } from './layout/AppLayout';
 import { ConfirmProvider } from './shared/components/ConfirmProvider';
 import { ToastProvider } from './shared/components/ToastProvider';
 import { AppDataProvider } from './store/AppDataContext';
+import { lazyPage } from './layout/lazyPage';
+
+// Each page is its own chunk, loaded when first opened (the module picker loads with the app).
+const BiblePage = lazyPage(() => import('./features/bible/BiblePage'), 'BiblePage');
+const BmiPage = lazyPage(() => import('./features/bmi/BmiPage'), 'BmiPage');
+const ChildrenPage = lazyPage(() => import('./features/parenting/ChildrenPage'), 'ChildrenPage');
+const CyclePage = lazyPage(() => import('./features/cycle/CyclePage'), 'CyclePage');
+const DailyReadingsPage = lazyPage(() => import('./features/readings/DailyReadingsPage'), 'DailyReadingsPage');
+const DashboardPage = lazyPage(() => import('./features/dashboard/DashboardPage'), 'DashboardPage');
+const DevelopmentPage = lazyPage(() => import('./features/parenting/DevelopmentPage'), 'DevelopmentPage');
+const DiaryPage = lazyPage(() => import('./features/diary/DiaryPage'), 'DiaryPage');
+const DietGuidePage = lazyPage(() => import('./features/diet/DietGuidePage'), 'DietGuidePage');
+const EmergencyFundPage = lazyPage(() => import('./features/finance/EmergencyFundPage'), 'EmergencyFundPage');
+const FastingPage = lazyPage(() => import('./features/fasting/FastingPage'), 'FastingPage');
+const FinanceGuidePage = lazyPage(() => import('./features/finance/FinanceGuidePage'), 'FinanceGuidePage');
+const GoldPage = lazyPage(() => import('./features/finance/GoldPage'), 'GoldPage');
+const GrowthPage = lazyPage(() => import('./features/parenting/GrowthPage'), 'GrowthPage');
+const ImmunizationPage = lazyPage(() => import('./features/parenting/ImmunizationPage'), 'ImmunizationPage');
+const JournalHistoryPage = lazyPage(() => import('./features/journal/JournalHistoryPage'), 'JournalHistoryPage');
+const JournalTodayPage = lazyPage(() => import('./features/journal/JournalTodayPage'), 'JournalTodayPage');
+const LookupPage = lazyPage(() => import('./features/lookup/LookupPage'), 'LookupPage');
+const MealPlanPage = lazyPage(() => import('./features/meal-plan/MealPlanPage'), 'MealPlanPage');
+const MedicinePage = lazyPage(() => import('./features/medicine/MedicinePage'), 'MedicinePage');
+const PrayersPage = lazyPage(() => import('./features/prayers/PrayersPage'), 'PrayersPage');
+const ProfilePage = lazyPage(() => import('./features/profile/ProfilePage'), 'ProfilePage');
+const RosaryPage = lazyPage(() => import('./features/rosary/RosaryPage'), 'RosaryPage');
+const SavingsSimulatorPage = lazyPage(() => import('./features/finance/SavingsSimulatorPage'), 'SavingsSimulatorPage');
+const SettingsPage = lazyPage(() => import('./features/settings/SettingsPage'), 'SettingsPage');
+const WeightPage = lazyPage(() => import('./features/weight/WeightPage'), 'WeightPage');
+const WorkoutsPage = lazyPage(() => import('./features/workouts/WorkoutsPage'), 'WorkoutsPage');
 
 // HashRouter keeps deep links working on GitHub Pages, which has no SPA fallback. Navigation updates synchronously
 // (no React transition), so inputs whose value lives in the URL (search boxes) never lag behind typing.

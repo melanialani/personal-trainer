@@ -62,8 +62,9 @@ export { expect };
 
 export const go = async (page: Page, route: string) => {
   await page.goto(`#${route}`);
-  // A page title, or the "set up your profile" gate on pages that need a profile.
-  await expect(page.locator('main h1').or(page.getByText('Set up your profile first')).first()).toBeVisible();
+  // A page title, or the "set up your profile" gate on pages that need a profile. Pages are separate chunks that the
+  // dev server compiles on first request; under 4 parallel workers that can take longer than the default 5 s.
+  await expect(page.locator('main h1').or(page.getByText('Set up your profile first')).first()).toBeVisible({ timeout: 15_000 });
 };
 
 /** Loads the built-in sample data through Data & Settings, like a user would. */

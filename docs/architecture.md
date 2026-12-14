@@ -54,6 +54,15 @@
   (retrying while late content loads, stopping when the user scrolls); a query-only change keeps the position. Positions
   are kept per history entry in sessionStorage `fitplan:scroll`; `/bible` restores its own verse position.
 
+## Loading & offline
+- Every page except the module picker is lazy (`layout/lazyPage.ts`, used in `App.tsx`); `layout/PageBoundary.tsx`
+  wraps `<Outlet />` with a placeholder while a chunk loads and a Reload card if it fails. A failed chunk (old tab after
+  a deploy) reloads the page once (`fitplan:chunkReload` in sessionStorage guards against loops).
+- PWA via `vite-plugin-pwa` (`vite.config.ts`): precaches the build (JS, CSS, HTML, images, icons); Bible JSON and
+  Google Fonts are cached at runtime. `layout/UpdatePrompt.tsx` registers the service worker and asks before
+  updating. The service worker only exists in production builds; `e2e-pwa/` tests it on `vite preview`.
+- Icons in `public/icons/` come from `public/favicon.svg` via `node scripts/build-icons.mjs`.
+
 ## Calculations (`src/lib/calc.ts`)
 - BMR: Mifflin-St Jeor. TDEE = BMR × activity factor (1.2 – 1.9).
 - Lose: deficit = weekly rate × 7700 / 7, capped at 25% of TDEE. Gain: surplus capped at 500 kcal.
@@ -131,7 +140,9 @@ plus the user's excluded keywords.
   an invalid field shows its error and saves nothing, so the results keep the last valid numbers.
 - Money is shown in Indonesian format (`formatRupiah`, `formatIdNumber`, `formatPercentId` in `lib/format`); money
   inputs use the shared `MoneyInput` (dots appear while typing). Required fields use `Field required` (red asterisk).
-- There is no gold price feed: the user types today's buyback price. Return presets (`RETURN_PRESETS`) are rough ranges.
+- World gold price (`lib/goldPrice.ts`, `WorldGoldPriceCard`): gold-api.com spot USD/oz × Frankfurter (ECB) USD→IDR
+  ÷ 31,1034768 g, cached in `fitplan:goldSpot` for an hour. It is the international price, not Antam / Pegadaian
+  (no public API); the user can use it as the buyback estimate or type the real one. Return presets are rough ranges.
 
 ## Parenting
 - Data: `AppData.parenting` = `{ children: Child[], activeChildId }`. A child holds `measurements`, `vaccines`

@@ -7,6 +7,7 @@ Run everything with `npm test` (unit tests, then end-to-end tests). Run it after
 | `npm run typecheck` | TypeScript (app + tests) |
 | `npm run test:unit` | Vitest: logic in `src/lib` (`*.test.ts` next to the file) |
 | `npm run test:e2e` | Playwright: the real app in Chromium, desktop (1280×860) and phone (Pixel 7) |
+| `npm run test:pwa` | Playwright on the production build (`vite build` + `vite preview`, port `E2E_PWA_PORT`, default 4018): manifest, offline navigation, Bible offline (`e2e-pwa/`) |
 | `npx playwright test e2e/backup.spec.ts` | one file; add `-g "name"` for one test |
 
 The e2e web server runs Vite on port `E2E_PORT` (default 4017) with its own dependency cache
@@ -40,4 +41,5 @@ The e2e web server runs Vite on port `E2E_PORT` (default 4017) with its own depe
    what is not covered. Add a few key screenshots (phone, compressed PNG/WebP, < 300 KB each) only when the UI changed.
 
 ## Not covered automatically
-Real phones, Safari/WebKit, the phone share sheet, the microphone (voice dictation), Open Food Facts (mocked).
+Real phones, Safari/WebKit, the phone share sheet, the microphone (voice dictation), Open Food Facts and the world
+gold price (mocked in Finance tests), the "new version" prompt after a real deploy, installing to a home screen.

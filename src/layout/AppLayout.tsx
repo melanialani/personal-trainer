@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { BackupReminder } from '../features/backup/BackupReminder';
 import { Notice } from '../shared/components/Notice';
+import { PageBoundary } from './PageBoundary';
+import { UpdatePrompt } from './UpdatePrompt';
 import { useKeyboardOpen } from '../shared/hooks/useKeyboardOpen';
 import { useAppData } from '../store/AppDataContext';
 import { BottomNav } from './BottomNav';
@@ -38,12 +40,15 @@ export const AppLayout = () => {
             </Notice>
           )}
           <ScrollRestoration />
-          <Outlet />
+          <PageBoundary resetKey={pathname}>
+            <Outlet />
+          </PageBoundary>
         </div>
       </main>
 
       {group && <BottomNav group={group} isHidden={isKeyboardOpen} />}
       <BackupReminder />
+      <UpdatePrompt isHidden={isKeyboardOpen} />
     </div>
   );
 };

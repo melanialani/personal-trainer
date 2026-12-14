@@ -18,6 +18,7 @@ import { FinanceDisclaimer } from './FinanceDisclaimer';
 import { StatMoney } from './StatMoney';
 import { GoldPriceModal } from './GoldPriceModal';
 import { GoldPurchaseModal } from './GoldPurchaseModal';
+import { WorldGoldPriceCard } from './WorldGoldPriceCard';
 
 export const GoldPage = () => {
   const { data, update } = useAppData();
@@ -86,6 +87,8 @@ export const GoldPage = () => {
           icon={summary.gain !== null && summary.gain < 0 ? <TrendingDown /> : <TrendingUp />}
         />
       </div>
+
+      <WorldGoldPriceCard />
 
       <div className="mt-5 space-y-3">
         {summary.digitalGrams >= PRINT_SUGGEST_GRAMS && (
