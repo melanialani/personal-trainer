@@ -2,6 +2,7 @@ import type { AppData, FoodLogEntry, Profile, WeightEntry, WorkoutLogEntry } fro
 import { calcDailyTargets, kcalFromMet } from './calc';
 import { addDays, todayKey, weekdayIndex } from './date';
 import { createFoodLogEntry, findFood } from './foods';
+import { createDefaultFinance, DEFAULT_EMERGENCY, DEFAULT_SIMULATOR } from './finance';
 import { createId } from './id';
 import { roundTo1 } from './math';
 import { generateMealPlan } from './mealPlanGenerator';
@@ -91,5 +92,20 @@ export const buildSampleData = (): AppData => {
     favoriteFoodIds: ['oatmeal', 'chicken-breast', 'egg-boiled', 'banana', 'tempe-bacem'],
     mealPlan: generateMealPlan(SAMPLE_PROFILE, targets.kcal, today, []),
     workoutPlan: generateWorkoutPlan(assessTrainingForProfile(SAMPLE_PROFILE, weights, workoutLog), SAMPLE_PROFILE.goal),
+    finance: {
+      ...createDefaultFinance(),
+      simulator: { ...DEFAULT_SIMULATOR, monthlyIncome: 9_500_000, savingsPercent: 20, startingBalance: 8_000_000 },
+      emergency: { ...DEFAULT_EMERGENCY, monthlyExpenses: 6_500_000, hasDependents: true, currentFund: 18_000_000, monthlyTopUp: 1_000_000 },
+      // Monthly digital-gold top-ups plus one printed bar.
+      goldPurchases: [
+        { id: createId(), date: addDays(today, -150), grams: 0.42, pricePerGram: 2_380_000, kind: 'digital', provider: 'Pegadaian Digital' },
+        { id: createId(), date: addDays(today, -120), grams: 0.41, pricePerGram: 2_430_000, kind: 'digital', provider: 'Pegadaian Digital' },
+        { id: createId(), date: addDays(today, -90), grams: 2, pricePerGram: 2_520_000, kind: 'physical', provider: 'Antam Logam Mulia', note: 'Sertifikat CertiEye, disimpan di lemari besi' },
+        { id: createId(), date: addDays(today, -60), grams: 0.4, pricePerGram: 2_490_000, kind: 'digital', provider: 'Pegadaian Digital' },
+        { id: createId(), date: addDays(today, -30), grams: 0.39, pricePerGram: 2_560_000, kind: 'digital', provider: 'Pegadaian Digital' },
+      ],
+      goldBuybackPrice: 2_410_000,
+      goldPriceDate: today,
+    },
   };
 };

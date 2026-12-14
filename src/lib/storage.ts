@@ -7,7 +7,9 @@ import type {
   Equipment,
   FastingSession,
   FastingState,
+  FinanceState,
   FoodItem,
+  GoldPurchase,
   JournalCommitment,
   JournalEntry,
   JournalPrefs,
@@ -24,6 +26,7 @@ import type {
   WorkoutPlan,
 } from '../types';
 import { isDateKey, todayKey } from './date';
+import { createDefaultFinance, DEFAULT_EMERGENCY, DEFAULT_SIMULATOR, isInRange, LIMITS } from './finance';
 
 // The backup app id keeps the old "fitplan" name so existing backups keep working.
 const EXPORT_APP_ID = 'fitplan';
@@ -58,6 +61,7 @@ export const createEmptyData = (): AppData => ({
   periods: [],
   journal: [],
   journalPrefs: { hiddenPrompts: [] },
+  finance: createDefaultFinance(),
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -245,6 +249,56 @@ const normalizeJournal = (raw: unknown): JournalEntry[] =>
 
 const normalizeJournalPrefs = (raw: unknown): JournalPrefs => ({ hiddenPrompts: isRecord(raw) ? pickStrings(raw.hiddenPrompts) : [] });
 
+const pickInRange = (value: unknown, range: { min: number; max: number }, fallback: number): number =>
+  isInRange(value, range) ? value : fallback;
+
+const normalizeGoldPurchase = (raw: unknown): GoldPurchase | null => {
+  if (!isRecord(raw) || typeof raw.id !== 'string' || !isDateKey(raw.date)) return null;
+  if (!isInRange(raw.grams, LIMITS.grams) || !isInRange(raw.pricePerGram, LIMITS.goldPrice)) return null;
+  return {
+    id: raw.id,
+    date: raw.date,
+    grams: raw.grams,
+    pricePerGram: raw.pricePerGram,
+    kind: raw.kind === 'physical' ? 'physical' : 'digital',
+    provider: typeof raw.provider === 'string' ? raw.provider : '',
+    note: typeof raw.note === 'string' && raw.note ? raw.note : undefined,
+  };
+};
+
+const normalizeFinance = (raw: unknown): FinanceState => {
+  const fallback = createDefaultFinance();
+  if (!isRecord(raw)) return fallback;
+  const sim = isRecord(raw.simulator) ? raw.simulator : {};
+  const em = isRecord(raw.emergency) ? raw.emergency : {};
+  return {
+    simulator: {
+      monthlyIncome: pickInRange(sim.monthlyIncome, LIMITS.money, DEFAULT_SIMULATOR.monthlyIncome),
+      savingsPercent: pickInRange(sim.savingsPercent, LIMITS.percent, DEFAULT_SIMULATOR.savingsPercent),
+      startingBalance: pickInRange(sim.startingBalance, LIMITS.money, DEFAULT_SIMULATOR.startingBalance),
+      annualReturnPercent: pickInRange(sim.annualReturnPercent, LIMITS.annualReturn, DEFAULT_SIMULATOR.annualReturnPercent),
+      annualRaisePercent: pickInRange(sim.annualRaisePercent, LIMITS.rate, DEFAULT_SIMULATOR.annualRaisePercent),
+      inflationPercent: pickInRange(sim.inflationPercent, LIMITS.rate, DEFAULT_SIMULATOR.inflationPercent),
+      years: isInRange(sim.years, LIMITS.years) && Number.isInteger(sim.years) ? sim.years : DEFAULT_SIMULATOR.years,
+    },
+    emergency: {
+      monthlyExpenses: pickInRange(em.monthlyExpenses, LIMITS.money, DEFAULT_EMERGENCY.monthlyExpenses),
+      isSingleIncome: em.isSingleIncome === true,
+      isIrregularIncome: em.isIrregularIncome === true,
+      hasDependents: em.hasDependents === true,
+      targetMonths:
+        isInRange(em.targetMonths, LIMITS.targetMonths) && Number.isInteger(em.targetMonths) ? em.targetMonths : DEFAULT_EMERGENCY.targetMonths,
+      currentFund: pickInRange(em.currentFund, LIMITS.money, DEFAULT_EMERGENCY.currentFund),
+      monthlyTopUp: pickInRange(em.monthlyTopUp, LIMITS.money, DEFAULT_EMERGENCY.monthlyTopUp),
+    },
+    goldPurchases: Array.isArray(raw.goldPurchases)
+      ? raw.goldPurchases.map(normalizeGoldPurchase).filter((item): item is GoldPurchase => item !== null)
+      : [],
+    goldBuybackPrice: isInRange(raw.goldBuybackPrice, LIMITS.goldPrice) ? raw.goldBuybackPrice : 0,
+    goldPriceDate: isDateKey(raw.goldPriceDate) ? raw.goldPriceDate : '',
+  };
+};
+
 /**
  * Fills missing fields with defaults and drops malformed records, so older, partial or hand-edited data keeps
  * working. Every record the app itself writes must pass unchanged (covered by storage.test.ts).
@@ -269,6 +323,7 @@ export const normalizeData = (raw: unknown): AppData => {
     periods: normalizePeriods(raw.periods),
     journal: normalizeJournal(raw.journal),
     journalPrefs: normalizeJournalPrefs(raw.journalPrefs),
+    finance: normalizeFinance(raw.finance),
   };
 };
 
@@ -285,7 +340,8 @@ export const hasUserData = (data: AppData): boolean =>
   data.parenting.children.length > 0 ||
   data.fasting.sessions.length > 0 ||
   data.periods.length > 0 ||
-  data.journal.length > 0;
+  data.journal.length > 0 ||
+  data.finance.goldPurchases.length > 0;
 
 /** Size of the data as stored (UTF-8 bytes of its JSON). */
 export const dataSizeBytes = (data: AppData): number => new Blob([JSON.stringify(data)]).size;

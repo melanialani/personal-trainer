@@ -29,7 +29,7 @@ test.describe('module picker', () => {
     await go(page, '/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome to LifePlan');
     const modules = page.getByRole('navigation', { name: 'Modules' }).last();
-    for (const name of ['Fitness', 'Food & Diet', 'Health', 'Parenting', 'Spiritual Guide']) {
+    for (const name of ['Fitness', 'Food & Diet', 'Health', 'Parenting', 'Spiritual Guide', 'Finance']) {
       await expect(modules.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
     }
     await modules.getByRole('link', { name: /^Health/ }).click();

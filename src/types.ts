@@ -286,6 +286,56 @@ export interface JournalPrefs {
   hiddenPrompts: string[];
 }
 
+/** Where the gold is held: a digital gold account (Pegadaian, bank) or bars / coins at home. */
+export type GoldKind = 'digital' | 'physical';
+
+export interface GoldPurchase {
+  id: string;
+  date: string;
+  grams: number;
+  /** Price paid per gram, in rupiah. */
+  pricePerGram: number;
+  kind: GoldKind;
+  /** Where it was bought (e.g. "Pegadaian Digital", "Antam Logam Mulia"). */
+  provider: string;
+  note?: string;
+}
+
+/** Inputs of the savings simulator, kept so the page reopens with the user's numbers. Money in rupiah. */
+export interface SavingsSimInputs {
+  monthlyIncome: number;
+  savingsPercent: number;
+  startingBalance: number;
+  /** Expected yearly return after tax and fees, in %. */
+  annualReturnPercent: number;
+  /** Yearly raise of the income (and so of the savings), in %. */
+  annualRaisePercent: number;
+  inflationPercent: number;
+  years: number;
+}
+
+export interface EmergencyFundInputs {
+  monthlyExpenses: number;
+  isSingleIncome: boolean;
+  /** Freelance, business or commission income. */
+  isIrregularIncome: boolean;
+  hasDependents: boolean;
+  /** 0 = use the recommended number of months. */
+  targetMonths: number;
+  currentFund: number;
+  monthlyTopUp: number;
+}
+
+export interface FinanceState {
+  simulator: SavingsSimInputs;
+  emergency: EmergencyFundInputs;
+  goldPurchases: GoldPurchase[];
+  /** Today's buyback price per gram (what a seller gets), entered by hand; 0 = not set. */
+  goldBuybackPrice: number;
+  /** Date the buyback price was entered ('' = not set). */
+  goldPriceDate: string;
+}
+
 export interface AppData {
   /** Schema version (`SCHEMA_VERSION` in lib/storage.ts). */
   version: number;
@@ -305,4 +355,5 @@ export interface AppData {
   periods: PeriodEntry[];
   journal: JournalEntry[];
   journalPrefs: JournalPrefs;
+  finance: FinanceState;
 }

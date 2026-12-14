@@ -24,6 +24,10 @@
 | `/readings` | `features/readings` | Daily Mass readings for any date: liturgical day (Indonesian calendar), season, color, Year A/B/C + I/II, readings with text from the bundled Bibles (alternatives as chips, several Masses on Christmas/Easter/…), short reflection, next 7 days; saints of the day (memorials) with life story and what to imitate; "Saints" tab: all saints, searchable, by month |
 | `/prayers` | `features/prayers` | Catholic prayers in Indonesian, searchable, by category (rosary-only prayers have no chip; they are opened from the Rosary page). `personal` (Doa Pribadi) holds non-official personal prayers; `……` in their text renders as an empty answer box, and blank lines split stanzas |
 | `/rosary` | `features/rosary` | Rosary: today's mysteries by weekday, how to pray, painting + Bible link per mystery |
+| `/finance` | `features/finance` | Savings simulator: income × savings % with return, raise, inflation and years → balance, today's money, growth; chart; "if you save 10–50%" table; year by year; 50/30/20 budget; emergency-fund link |
+| `/finance/emergency` | `features/finance` | Emergency fund: recommended months (3 / 6 / 12) or custom, target, progress, months to full, where to keep it (cash at home / bank / money market) |
+| `/finance/gold` | `features/finance` | Gold purchases (digital / physical) with total grams, average price, value at a hand-entered buyback price, gain/loss |
+| `/finance/guide` | `features/finance` | Finance guides from `data/financeGuides.ts` (Indonesia outlook, cash at home, emergency fund, savings rate, where to save, gold, digital vs physical gold, scams) with topic chips and search |
 | `/bmi` | `features/bmi` | Stand-alone BMI calculator (no profile needed): adult Asia-Pacific + WHO class, healthy weight range; child mode uses WHO BMI-for-age (`lib/growth.ts`) |
 | `/profile` | `features/profile` | Body stats, goal, diet & training preferences, live targets preview |
 | `/settings` | `features/settings` | Back up now, restore (replace only, safety copy, Undo), storage use + move to IndexedDB, appearance, sample data, delete all, app version |
@@ -31,7 +35,7 @@
 ## Navigation
 - `/` is the module picker (`features/home/ModulePickerPage.tsx`): one card per module, plus "Continue where you
   left off". The Fitness dashboard lives at `/dashboard`. Unknown routes redirect to `/`.
-- `layout/navItems.ts` defines the modules (`NAV_GROUPS`): Fitness, Food & Diet, Health, Journal, Parenting, Spiritual Guide.
+- `layout/navItems.ts` defines the modules (`NAV_GROUPS`): Fitness, Food & Diet, Health, Journal, Parenting, Spiritual Guide, Finance.
   The group id is also its `data-accent` color. Keep ≤ 5 pages per module (phone bottom bar).
 - Inside a module there is one menu: phone bottom bar (`BottomNav`) / desktop sidebar (`Sidebar`, current module only).
   The phone header (`MobileHeader`) is not a menu: "Modules" (back to the picker), the module name, Settings, theme.
@@ -118,6 +122,17 @@ plus the user's excluded keywords.
 - Voice typing: `shared/hooks/useDictation.ts` (Web Speech API, `id-ID`, needs internet; Chrome/Edge/Safari, not Firefox,
   where the mic button hides) used by `shared/components/DictationTextArea.tsx`. No audio is stored.
 
+## Finance
+- Data: `AppData.finance` (`simulator` and `emergency` inputs, `goldPurchases`, `goldBuybackPrice`, `goldPriceDate`).
+  Money is whole rupiah; inputs out of range are reset to the defaults by `normalizeData`.
+- Math in `lib/finance.ts`: monthly deposits at month end, yearly return compounded monthly, income raised once a year,
+  "today's money" = balance / (1 + inflation)^years. Validation (`validateSimulator`, `validateEmergency`) also lives there.
+- `features/finance/useFinanceForm.ts`: the simulator and emergency forms save every valid change at once (live results);
+  an invalid field shows its error and saves nothing, so the results keep the last valid numbers.
+- Money is shown in Indonesian format (`formatRupiah`, `formatIdNumber`, `formatPercentId` in `lib/format`); money
+  inputs use the shared `MoneyInput` (dots appear while typing). Required fields use `Field required` (red asterisk).
+- There is no gold price feed: the user types today's buyback price. Return presets (`RETURN_PRESETS`) are rough ranges.
+
 ## Parenting
 - Data: `AppData.parenting` = `{ children: Child[], activeChildId }`. A child holds `measurements`, `vaccines`
   (dose id → date given; repeat doses use `<vaccineId>-repeat-<date>`), `supplements` (log entries) and `milestones`
@@ -144,7 +159,7 @@ plus the user's excluded keywords.
 
 ## Colors & UI conventions
 - Module accents: each module has a color (Fitness emerald, Food & Diet orange, Health pink, Journal amber,
-  Parenting sky, Spiritual violet). `AppLayout` sets `data-accent="<group id>"` on `<html>`; `index.css` remaps the whole
+  Parenting sky, Spiritual violet, Finance teal → gold). `AppLayout` sets `data-accent="<group id>"` on `<html>`; `index.css` remaps the whole
   `brand-*` scale (plus `brand-ink`, `--grad-from/--grad-to`) under it, light and dark. So `brand-*` classes and
   `COLORS.brand*` always mean "this module's color". Sidebar groups and header group pills set their own `data-accent`.
   White text only on `brand-700`/`-800` (≥ 4.5:1 in every accent). Gradients (`bg-accent-gradient`) are for icons

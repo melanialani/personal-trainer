@@ -10,6 +10,11 @@ import {
   PenLine,
   CalendarHeart,
   Church,
+  Coins,
+  LifeBuoy,
+  Lightbulb,
+  PiggyBank,
+  Wallet,
   Dumbbell,
   Flower2,
   HandHeart,
@@ -39,7 +44,7 @@ export interface NavItem {
 }
 
 /** Also the `data-accent` value: each module has its own color (index.css). */
-export type NavGroupId = 'fitness' | 'food' | 'health' | 'journal' | 'parenting' | 'spiritual';
+export type NavGroupId = 'fitness' | 'food' | 'health' | 'journal' | 'parenting' | 'spiritual' | 'finance';
 
 export interface NavGroup {
   id: NavGroupId;
@@ -130,6 +135,19 @@ export const NAV_GROUPS: NavGroup[] = [
       { path: '/readings', label: 'Daily Readings', shortLabel: 'Readings', icon: BookMarked },
       { path: '/prayers', label: 'Prayers', shortLabel: 'Prayers', icon: HandHeart },
       { path: '/rosary', label: 'Rosary', shortLabel: 'Rosary', icon: Flower2 },
+    ],
+  },
+  {
+    id: 'finance',
+    label: 'Finance',
+    shortLabel: 'Finance',
+    description: 'Savings simulator, emergency fund, gold and money guides',
+    icon: Wallet,
+    items: [
+      { path: '/finance', label: 'Savings Simulator', shortLabel: 'Simulator', icon: PiggyBank },
+      { path: '/finance/emergency', label: 'Emergency Fund', shortLabel: 'Emergency', icon: LifeBuoy },
+      { path: '/finance/gold', label: 'Gold', shortLabel: 'Gold', icon: Coins },
+      { path: '/finance/guide', label: 'Finance Guide', shortLabel: 'Guide', icon: Lightbulb },
     ],
   },
 ];

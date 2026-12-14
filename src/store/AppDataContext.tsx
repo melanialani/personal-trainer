@@ -57,16 +57,23 @@ export const AppDataProvider = ({ children }: { children: ReactNode }) => {
   const channelRef = useRef<BroadcastChannel | null>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
 
-  const reload = useCallback(async () => {
-    const result = await loadStoredData();
+  const applyLoaded = useCallback((result: Awaited<ReturnType<typeof loadStoredData>>) => {
     persistedRef.current = result.error ? null : result.data;
     setStorage({ mode: result.mode, hasLegacyCopy: result.hasLegacyCopy, loadError: result.error });
     setData(result.error ? result.data : withOwner(result.data));
   }, []);
 
+  const reload = useCallback(async () => applyLoaded(await loadStoredData()), [applyLoaded]);
+
+  // First load. A discarded mount (React StrictMode mounts twice in dev) must not apply its result: it could land
+  // after the page already changed the data (e.g. `#/bible?ref=` opening a passage) and overwrite that change.
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    let isActive = true;
+    void loadStoredData().then((result) => isActive && applyLoaded(result));
+    return () => {
+      isActive = false;
+    };
+  }, [applyLoaded]);
 
   const persist = useCallback((next: AppData): Promise<void> => {
     const { mode, loadError } = storageRef.current;

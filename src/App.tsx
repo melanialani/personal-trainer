@@ -4,6 +4,10 @@ import { BmiPage } from './features/bmi/BmiPage';
 import { CyclePage } from './features/cycle/CyclePage';
 import { DietGuidePage } from './features/diet/DietGuidePage';
 import { FastingPage } from './features/fasting/FastingPage';
+import { EmergencyFundPage } from './features/finance/EmergencyFundPage';
+import { FinanceGuidePage } from './features/finance/FinanceGuidePage';
+import { GoldPage } from './features/finance/GoldPage';
+import { SavingsSimulatorPage } from './features/finance/SavingsSimulatorPage';
 import { ChildrenPage } from './features/parenting/ChildrenPage';
 import { DevelopmentPage } from './features/parenting/DevelopmentPage';
 import { GrowthPage } from './features/parenting/GrowthPage';
@@ -58,6 +62,10 @@ export const App = () => (
               <Route path="readings" element={<DailyReadingsPage />} />
               <Route path="prayers" element={<PrayersPage />} />
               <Route path="rosary" element={<RosaryPage />} />
+              <Route path="finance" element={<SavingsSimulatorPage />} />
+              <Route path="finance/emergency" element={<EmergencyFundPage />} />
+              <Route path="finance/gold" element={<GoldPage />} />
+              <Route path="finance/guide" element={<FinanceGuidePage />} />
               <Route path="bmi" element={<BmiPage />} />
               <Route path="profile" element={<ProfilePage />} />
               <Route path="settings" element={<SettingsPage />} />

@@ -65,5 +65,15 @@ export const buildFullData = (): AppData => {
       { id: 'j-2', date: '2026-11-02', mood: 5, feelings: [], symptoms: [], answers: { happened: 'Hari yang baik' }, commitments: [], updatedAt: '2026-11-02T21:00:00.000Z' },
     ],
     journalPrefs: { hiddenPrompts: ['reflection'] },
+    finance: {
+      simulator: { monthlyIncome: 12_500_000, savingsPercent: 25, startingBalance: 5_000_000, annualReturnPercent: 5.5, annualRaisePercent: 4, inflationPercent: 2.5, years: 15 },
+      emergency: { monthlyExpenses: 7_000_000, isSingleIncome: true, isIrregularIncome: false, hasDependents: true, targetMonths: 9, currentFund: 15_000_000, monthlyTopUp: 1_500_000 },
+      goldPurchases: [
+        { id: 'g-1', date: '2026-09-01', grams: 0.5, pricePerGram: 1_950_000, kind: 'digital', provider: 'Pegadaian Digital' },
+        { id: 'g-2', date: '2026-10-15', grams: 5, pricePerGram: 2_100_000, kind: 'physical', provider: 'Antam Logam Mulia', note: 'Sertifikat di lemari' },
+      ],
+      goldBuybackPrice: 2_050_000,
+      goldPriceDate: '2026-11-30',
+    },
   };
 };

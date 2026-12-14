@@ -9,7 +9,8 @@ import type { Tone } from '../../shared/tones';
 interface CareGuideCardProps {
   guide: CareGuide;
   tone?: Tone;
-  onOpenMedicine: (medicine: Medicine) => void;
+  /** Omit for guides without related medicines (e.g. finance guides). */
+  onOpenMedicine?: (medicine: Medicine) => void;
 }
 
 /** Scrolls sideways on phones; the first column stays bold as the row label. */
@@ -72,7 +73,7 @@ export const CareGuideCard = ({ guide, tone, onOpenMedicine }: CareGuideCardProp
           </section>
         ))}
         {disclaimer}
-        {medicines.length > 0 && (
+        {onOpenMedicine && medicines.length > 0 && (
           <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-3">
             {medicines.map((medicine) => (
               <Chip key={medicine.id} isActive={false} onClick={() => onOpenMedicine(medicine)}>

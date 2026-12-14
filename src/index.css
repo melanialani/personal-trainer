@@ -209,6 +209,22 @@ input[type='number'] {
   --grad-strong-from: #6d28d9;
   --grad-strong-to: #a21caf;
 }
+[data-accent='finance'] {
+  --color-brand-50: #f0fdfa;
+  --color-brand-100: #ccfbf1;
+  --color-brand-200: #99f6e4;
+  --color-brand-300: #5eead4;
+  --color-brand-400: #2dd4bf;
+  --color-brand-500: #14b8a6;
+  --color-brand-600: #0d9488;
+  --color-brand-700: #0f766e;
+  --color-brand-800: #115e59;
+  --color-brand-ink: #0f766e;
+  --grad-from: #14b8a6;
+  --grad-to: #eab308;
+  --grad-strong-from: #0f766e;
+  --grad-strong-to: #a16207;
+}
 .dark[data-accent='fitness'],
 .dark [data-accent='fitness'] {
   --color-brand-50: #0e2d25;
@@ -250,6 +266,14 @@ input[type='number'] {
   --color-brand-100: #2f2160;
   --color-brand-200: #412c85;
   --color-brand-ink: #a78bfa;
+}
+
+.dark[data-accent='finance'],
+.dark [data-accent='finance'] {
+  --color-brand-50: #0b2b29;
+  --color-brand-100: #0f3d3a;
+  --color-brand-200: #145652;
+  --color-brand-ink: #2dd4bf;
 }
 
 /* Gradient fill in the current accent: icon tiles, active pills (white icons/text on top use -700 shade fallback). */

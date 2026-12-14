@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react';
+import { formatIdNumber, parseMoney } from '../../lib/format';
 import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 
 export const inputClass =
@@ -14,10 +15,18 @@ interface FieldProps {
    * button, so screen readers would read "Breakfast" as "Meal"; a labelled group keeps each option's own name.
    */
   isGroup?: boolean;
+  /** Marks the field as required with a red asterisk after the label. */
+  required?: boolean;
   children: ReactNode;
 }
 
-export const Field = ({ label, hint, error, className = '', isGroup = false, children }: FieldProps) => {
+const RequiredMark = () => (
+  <span className="ml-0.5 text-rose-600 dark:text-rose-400" aria-hidden="true">
+    *
+  </span>
+);
+
+export const Field = ({ label, hint, error, className = '', isGroup = false, required = false, children }: FieldProps) => {
   const labelId = useId();
   const note = error ? (
     <span className="mt-1 block text-xs text-rose-600 dark:text-rose-400">{error}</span>
@@ -29,6 +38,7 @@ export const Field = ({ label, hint, error, className = '', isGroup = false, chi
       <div role="group" aria-labelledby={labelId} className={`block ${className}`}>
         <span id={labelId} className="mb-1 block text-xs font-semibold text-slate-600">
           {label}
+          {required && <RequiredMark />}
         </span>
         {children}
         {note}
@@ -37,7 +47,10 @@ export const Field = ({ label, hint, error, className = '', isGroup = false, chi
   }
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1 block text-xs font-semibold text-slate-600">{label}</span>
+      <span className="mb-1 block text-xs font-semibold text-slate-600">
+        {label}
+        {required && <RequiredMark />}
+      </span>
       {children}
       {note}
     </label>
@@ -78,6 +91,28 @@ export const NumberInput = ({ value, onValueChange, suffix, className = '', ...r
       {...rest}
     />
     {suffix && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-slate-400">{suffix}</span>}
+  </div>
+);
+
+interface MoneyInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> {
+  value: number | '';
+  onValueChange: (value: number | '') => void;
+  prefix?: string;
+}
+
+/** Whole-rupiah amount, right-aligned, with Indonesian thousands dots shown while typing (10000 → 10.000). */
+export const MoneyInput = ({ value, onValueChange, prefix = 'Rp', className = '', ...rest }: MoneyInputProps) => (
+  <div className="relative">
+    <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs text-slate-400">{prefix}</span>
+    <input
+      type="text"
+      inputMode="numeric"
+      autoComplete="off"
+      value={value === '' ? '' : formatIdNumber(value)}
+      onChange={(e) => onValueChange(parseMoney(e.target.value))}
+      className={`${inputClass} pl-10 text-right tabular-nums ${className}`}
+      {...rest}
+    />
   </div>
 );
 

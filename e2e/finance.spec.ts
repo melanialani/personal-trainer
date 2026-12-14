@@ -1,0 +1,276 @@
+import type { Page } from '@playwright/test';
+import { expect, go, test, waitForSave } from './fixtures';
+import { addDays, answerConfirm, card, dialog, seed, stored, toast, todayKey } from './helpers-food';
+
+const input = (page: Page, label: string) => page.getByLabel(label, { exact: true });
+const tile = (page: Page, label: string) => page.locator('main div.rounded-2xl').filter({ has: page.getByText(label, { exact: true }) }).first();
+
+const GOLD = [
+  { id: 'g1', date: '2026-09-01', grams: 1, pricePerGram: 2_000_000, kind: 'digital', provider: 'Pegadaian Digital' },
+  { id: 'g2', date: '2026-10-01', grams: 2, pricePerGram: 2_300_000, kind: 'physical', provider: 'Antam Logam Mulia' },
+];
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Savings Simulator
+// ---------------------------------------------------------------------------------------------------------------------
+test.describe('Finance · Savings Simulator', () => {
+  test('results update as you type, amounts get dots, and the numbers come back after reload', async ({ page, errors }) => {
+    await go(page, '/finance');
+    await expect(page.getByRole('heading', { name: 'Savings Simulator', level: 1 })).toBeVisible();
+    await expect(tile(page, 'Saved per month')).toContainText('Rp 2.000.000');
+
+    await input(page, 'Monthly income').fill('15000000');
+    await expect(input(page, 'Monthly income')).toHaveValue('15.000.000');
+    await expect(tile(page, 'Saved per month')).toContainText('Rp 3.000.000');
+    await input(page, 'Savings percent').fill('30');
+    await expect(tile(page, 'Saved per month')).toContainText('Rp 4.500.000');
+    await waitForSave(page, (data) => data?.finance?.simulator?.monthlyIncome === 15_000_000 && data.finance.simulator.savingsPercent === 30);
+
+    // No return, raise or inflation: after 2 years the balance is exactly 24 × the monthly saving.
+    await input(page, 'Yearly return').fill('0');
+    await input(page, 'Yearly raise').fill('0');
+    await input(page, 'Inflation').fill('0');
+    await input(page, 'Years').fill('2');
+    await expect(tile(page, 'After 2 years')).toContainText('Rp 108.000.000');
+    await expect(tile(page, "In today's money")).toContainText('Rp 108.000.000');
+
+    await page.reload();
+    await expect(input(page, 'Monthly income')).toHaveValue('15.000.000');
+    await expect(input(page, 'Savings percent')).toHaveValue('30');
+    await expect(tile(page, 'After 2 years')).toContainText('Rp 108.000.000');
+    expect(errors).toEqual([]);
+  });
+
+  test('invalid input shows an error, keeps the last valid results and saves nothing', async ({ page, errors }) => {
+    await go(page, '/finance');
+    await input(page, 'Monthly income').fill('');
+    await expect(page.getByText('Enter your monthly income')).toBeVisible();
+    await expect(page.getByText('Fix the highlighted fields')).toBeVisible();
+    await expect(tile(page, 'Saved per month')).toContainText('Rp 2.000.000');
+
+    await input(page, 'Monthly income').fill('abc');
+    await expect(input(page, 'Monthly income')).toHaveValue('');
+    await input(page, 'Monthly income').fill('8000000');
+    await input(page, 'Savings percent').fill('150');
+    await expect(page.getByText('Enter 0% to 100%')).toBeVisible();
+    await input(page, 'Years').fill('0');
+    await expect(page.getByText('Enter 1 to 50')).toBeVisible();
+    await input(page, 'Yearly return').fill('45');
+    await expect(page.getByText('Enter -20% to 30%')).toBeVisible();
+
+    const data = await stored(page);
+    expect(data.finance.simulator).toMatchObject({ monthlyIncome: 8_000_000, savingsPercent: 20, years: 10, annualReturnPercent: 4.5 });
+    expect(errors).toEqual([]);
+  });
+
+  test('scenario table: Use switches the savings rate; return presets fill the return', async ({ page, errors }) => {
+    await go(page, '/finance');
+    const scenarios = card(page, 'If you save … of your income, after 10 years');
+    await expect(scenarios.locator('tbody tr')).toHaveCount(5);
+    await expect(scenarios.locator('tr[aria-current="true"]')).toContainText('20%');
+    await scenarios.getByRole('button', { name: 'Use 30%' }).click();
+    await expect(input(page, 'Savings percent')).toHaveValue('30');
+    await expect(scenarios.locator('tr[aria-current="true"]')).toContainText('30%');
+
+    // Higher savings rates always end higher.
+    const finals = await scenarios.locator('tbody tr td:nth-child(4)').allTextContents();
+    const amounts = finals.map((text) => Number(text.replace(/\D/g, '')));
+    expect([...amounts].sort((a, b) => a - b)).toEqual(amounts);
+
+    await page.getByRole('group', { name: 'Return presets' }).getByRole('button', { name: /Time deposit/ }).click();
+    await expect(input(page, 'Yearly return')).toHaveValue('3');
+    await waitForSave(page, (data) => data?.finance?.simulator?.annualReturnPercent === 3 && data.finance.simulator.savingsPercent === 30);
+    expect(errors).toEqual([]);
+  });
+
+  test('links to the emergency fund and shows how long filling it takes', async ({ page, errors }) => {
+    await seed(page, { finance: { emergency: { monthlyExpenses: 5_000_000, currentFund: 0, monthlyTopUp: 0 } } });
+    await go(page, '/finance');
+    // Target 3 × 5 jt = 15 jt; default saving 2 jt / month → 8 months.
+    await expect(card(page, 'Emergency fund first')).toContainText('Rp 15.000.000');
+    await expect(card(page, 'Emergency fund first')).toContainText('about 8 months');
+    await card(page, 'Emergency fund first').getByRole('link', { name: /Open emergency fund/ }).click();
+    await expect(page).toHaveURL(/#\/finance\/emergency$/);
+    expect(errors).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Emergency Fund
+// ---------------------------------------------------------------------------------------------------------------------
+test.describe('Finance · Emergency Fund', () => {
+  test('empty until expenses are entered; the target follows the situation and a custom choice', async ({ page, errors }) => {
+    await go(page, '/finance/emergency');
+    await expect(page.getByText('Enter your monthly expenses', { exact: true }).last()).toBeVisible();
+
+    await input(page, 'Monthly expenses').fill('6000000');
+    await expect(tile(page, 'Target')).toContainText('Rp 18.000.000');
+    await expect(tile(page, 'Target')).toContainText('3 months of expenses (recommended)');
+
+    await page.getByLabel('Children or parents depend on me').check();
+    await expect(tile(page, 'Target')).toContainText('Rp 36.000.000');
+    await page.getByLabel('Irregular income (freelance, business, commission)').check();
+    await expect(tile(page, 'Target')).toContainText('Rp 72.000.000');
+
+    await input(page, 'Target months').selectOption('9');
+    await expect(tile(page, 'Target')).toContainText('Rp 54.000.000');
+    await expect(tile(page, 'Target')).not.toContainText('recommended');
+
+    await input(page, 'Saved so far').fill('14000000');
+    await input(page, 'Add each month').fill('2000000');
+    await expect(tile(page, 'Still needed')).toContainText('Rp 40.000.000');
+    await expect(tile(page, 'Full in')).toContainText('20 months');
+    const keep = card(page, 'Where to keep it');
+    await expect(keep).toContainText('Rp 2.800.000');
+    await expect(keep).toContainText('Rp 6.000.000');
+    await expect(keep).toContainText('Rp 45.200.000');
+
+    await waitForSave(page, (data) => data?.finance?.emergency?.targetMonths === 9 && data.finance.emergency.monthlyTopUp === 2_000_000);
+    await page.reload();
+    await expect(input(page, 'Monthly expenses')).toHaveValue('6.000.000');
+    await expect(page.getByLabel('Irregular income (freelance, business, commission)')).toBeChecked();
+    expect(errors).toEqual([]);
+  });
+
+  test('a full fund says so; an empty amount shows an error and saves nothing', async ({ page, errors }) => {
+    await seed(page, { finance: { emergency: { monthlyExpenses: 4_000_000, currentFund: 20_000_000, monthlyTopUp: 500_000 } } });
+    await go(page, '/finance/emergency');
+    await expect(tile(page, 'Full in')).toContainText('Full');
+    await expect(tile(page, 'Saved')).toContainText('100%');
+
+    await input(page, 'Saved so far').fill('');
+    await expect(page.getByText('Enter 0 if you have none yet')).toBeVisible();
+    await input(page, 'Monthly expenses').fill('');
+    await expect(page.getByText('Fix the highlighted fields')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect((await stored(page)).finance.emergency).toMatchObject({ monthlyExpenses: 4_000_000, currentFund: 20_000_000 });
+    expect(errors).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Gold
+// ---------------------------------------------------------------------------------------------------------------------
+test.describe('Finance · Gold', () => {
+  test('adds a purchase after validation; cancel adds nothing', async ({ page, errors }) => {
+    await go(page, '/finance/gold');
+    await expect(page.getByText('No gold purchases yet')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Add purchase' }).click();
+    let modal = dialog(page, 'Add gold purchase');
+    await modal.getByLabel('Grams').fill('1');
+    await modal.getByRole('button', { name: 'Cancel' }).click();
+    await expect(modal).toBeHidden();
+    expect((await stored(page))?.finance?.goldPurchases ?? []).toEqual([]);
+
+    await page.getByRole('button', { name: 'Add purchase' }).click();
+    modal = dialog(page, 'Add gold purchase');
+    const save = modal.getByRole('button', { name: 'Save' });
+    await expect(save).toBeDisabled();
+    await modal.getByLabel('Grams').fill('0');
+    await modal.getByLabel('Price per gram').fill('2500000');
+    await expect(modal.getByText('Enter 0,001 to 100.000 g')).toBeVisible();
+    await expect(save).toBeDisabled();
+    await modal.getByLabel('Grams').fill('2.5');
+    await modal.getByLabel('Price per gram').fill('500');
+    await expect(modal.getByText(/Enter Rp 1\.000 to/)).toBeVisible();
+    await expect(save).toBeDisabled();
+    await modal.getByLabel('Price per gram').fill('2500000');
+    await expect(modal.getByLabel('Price per gram')).toHaveValue('2.500.000');
+    await modal.getByLabel('Purchase date').fill(addDays(todayKey(), 1));
+    await expect(modal.getByText('Date cannot be in the future')).toBeVisible();
+    await expect(save).toBeDisabled();
+    await modal.getByLabel('Purchase date').fill(todayKey());
+    await modal.getByRole('button', { name: 'Physical bar' }).click();
+    await modal.getByLabel('Bought from').fill('Antam Logam Mulia');
+    await expect(modal).toContainText('Rp 6.250.000');
+    await save.click();
+    await expect(toast(page, 'Purchase added')).toBeVisible();
+
+    await expect(card(page, 'Purchases').locator('tbody tr')).toHaveCount(1);
+    await expect(tile(page, 'Total gold')).toContainText('2,5 g');
+    await expect(tile(page, 'Total paid')).toContainText('Rp 6.250.000');
+    await waitForSave(page, (data) => data?.finance?.goldPurchases?.length === 1);
+    expect((await stored(page)).finance.goldPurchases[0]).toMatchObject({ date: todayKey(), grams: 2.5, pricePerGram: 2_500_000, kind: 'physical', provider: 'Antam Logam Mulia' });
+    expect(errors).toEqual([]);
+  });
+
+  test('summary with a buyback price; edit keeps the id; delete only after confirming', async ({ page, errors }) => {
+    await seed(page, { finance: { goldPurchases: GOLD } });
+    await go(page, '/finance/gold');
+    await expect(tile(page, 'Total gold')).toContainText('3 g');
+    await expect(tile(page, 'Total paid')).toContainText('Rp 6.600.000');
+    await expect(tile(page, 'Total paid')).toContainText('Average Rp 2.200.000/g');
+    await expect(tile(page, 'Worth today')).toContainText("Set today's buyback price");
+    await expect(page.getByText(/of digital gold/)).toHaveCount(0);
+
+    // Price: empty / too low is refused, a valid one values the gold.
+    await page.getByRole('button', { name: 'Update price' }).click();
+    const priceModal = dialog(page, "Today's gold price");
+    await expect(priceModal.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await priceModal.getByLabel('Buyback price per gram').fill('10');
+    await expect(priceModal.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await priceModal.getByLabel('Buyback price per gram').fill('2100000');
+    await priceModal.getByRole('button', { name: 'Save' }).click();
+    await expect(tile(page, 'Worth today')).toContainText('Rp 6.300.000');
+    await expect(tile(page, 'Gain / loss')).toContainText('−Rp 300.000');
+    await expect(page.getByText('Below what you paid')).toBeVisible();
+
+    // Edit the digital purchase.
+    const digitalRow = card(page, 'Purchases').locator('tbody tr').filter({ hasText: 'Digital' });
+    await digitalRow.getByRole('button', { name: 'Edit gold purchase' }).click();
+    const edit = dialog(page, 'Edit gold purchase');
+    await expect(edit.getByLabel('Grams')).toHaveValue('1');
+    await edit.getByLabel('Grams').fill('5');
+    await edit.getByRole('button', { name: 'Save' }).click();
+    await expect(toast(page, 'Purchase updated')).toBeVisible();
+    await expect(tile(page, 'Total gold')).toContainText('7 g');
+    // 5 g of digital gold or more suggests printing a bar.
+    await expect(page.getByText(/You hold 5 g of digital gold/)).toBeVisible();
+    await waitForSave(page, (data) => data?.finance?.goldPurchases?.find((p: { id: string }) => p.id === 'g1')?.grams === 5);
+
+    // Delete: cancel keeps it, confirm removes it.
+    const physicalRow = card(page, 'Purchases').locator('tbody tr').filter({ hasText: 'Physical' });
+    await physicalRow.getByRole('button', { name: 'Delete gold purchase' }).click();
+    await answerConfirm(page, 'Delete item?', 'Cancel');
+    await expect(card(page, 'Purchases').locator('tbody tr')).toHaveCount(2);
+    await physicalRow.getByRole('button', { name: 'Delete gold purchase' }).click();
+    await answerConfirm(page, 'Delete item?', 'Delete');
+    await expect(card(page, 'Purchases').locator('tbody tr')).toHaveCount(1);
+    await waitForSave(page, (data) => data?.finance?.goldPurchases?.length === 1 && data.finance.goldBuybackPrice === 2_100_000);
+    expect(errors).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Finance Guide
+// ---------------------------------------------------------------------------------------------------------------------
+test.describe('Finance · Guide', () => {
+  test('search and topics narrow the guides; no match shows an empty state; clear resets', async ({ page, errors }) => {
+    await go(page, '/finance/guide');
+    await expect(page.getByText('8 guides')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Gold', exact: true }).click();
+    await expect(page.getByText('2 guides')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Emas online (digital) atau emas fisik?' })).toBeVisible();
+    await expect(page).toHaveURL(/topic=gold/);
+
+    await page.getByRole('button', { name: 'All topics' }).click();
+    await page.getByLabel('Search finance guides').fill('LPS');
+    await expect(page.getByRole('heading', { name: 'Tempat menyimpan uang: tabungan, deposito, reksa dana pasar uang, SBN' })).toBeVisible();
+
+    await page.getByLabel('Search finance guides').fill('zzzz tidak ada');
+    await expect(page.getByText('No guides match')).toBeVisible();
+    await page.getByRole('button', { name: 'Clear search & topic' }).click();
+    await expect(page.getByText('8 guides')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('the module is on the picker and opens on the simulator', async ({ page, errors }) => {
+    await go(page, '/');
+    await page.getByRole('navigation', { name: 'Modules' }).last().getByRole('link', { name: /^Finance/ }).click();
+    await expect(page).toHaveURL(/#\/finance$/);
+    await expect(page.getByRole('heading', { name: 'Savings Simulator', level: 1 })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});

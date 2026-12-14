@@ -3,6 +3,26 @@
 Versions follow `MAJOR.MINOR.PATCH` (package.json `version`, shown in Data & Settings and in backup files).
 Each release has a test report in `docs/test-reports/v<version>/`.
 
+## 1.4.0 — 2026-12-14
+### Finance (new module)
+- **Savings Simulator**: monthly income × savings %, money already saved, yearly return (presets from cash 0% to
+  gold 7%), yearly raise, inflation and years. Results update as you type: saved per month, balance after N years,
+  value in today's money, growth from returns, chart, "if you save 10–50%" table (Use to switch), year by year,
+  50/30/20 budget and how long filling the emergency fund takes.
+- **Emergency Fund**: recommended 3 / 6 / 12 months of expenses (two incomes / one income or dependents / irregular
+  income) or a custom target; progress, still needed, months to full, and where to keep it (cash at home ± 2 weeks,
+  bank ± 1 month, rest in a money market fund / deposit).
+- **Gold**: log digital and physical purchases; total grams, average price, value at today's buyback price, gain/loss,
+  a hint to print digital gold from 5 g.
+- **Finance Guide** (Indonesian): Indonesia outlook, cash at home, emergency fund, savings rate, where to keep money
+  (savings, deposit, money market fund, retail bonds, LPS), gold, digital vs physical gold, investment scams.
+- Money in Indonesian format (Rp 1.250.000, 4,5%) with dots appearing while typing; required fields marked with a red *.
+- Finance data is part of the backup (`finance`; older backups get the defaults). Sample data includes finance examples.
+### Fixes
+- Dev builds: a Bible link (`#/bible?ref=…`) opened on a fresh page load sometimes showed the last-read chapter
+  instead of the passage. React StrictMode reads the data twice on start-up, and the discarded read could land after
+  the change and overwrite it; it is now ignored. The published site (no StrictMode) was not affected.
+
 ## 1.3.0 — 2026-11-28
 ### Journal (new module)
 - **Today**: one page per day with mood (5 faces) and feelings; period Yes/No, flow and PMS symptoms; weight; writing
