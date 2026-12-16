@@ -43,7 +43,7 @@ const PROFILE_LABELS: Record<RiskProfileId, string> = {
   custom: 'My own split',
 };
 
-const appName = (id: string) => INVEST_APPS.find((app) => app.id === id)?.name ?? id;
+const appName = (id: string) => INVEST_APPS.find((app) => app.id === id)?.short ?? id;
 
 export const InvestPlanTab = () => {
   const { data, update } = useAppData();
@@ -220,7 +220,7 @@ export const InvestPlanTab = () => {
                 <tbody className="divide-y divide-slate-100">
                   {INSTRUMENTS.filter((instrument) => allocation[instrument.id] > 0).map((instrument) => (
                     <tr key={instrument.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-2.5 sm:px-5">
+                      <td className="min-w-[11rem] px-4 py-2.5 sm:px-5">
                         <span className="flex items-center gap-2 font-medium text-slate-800">
                           <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: INSTRUMENT_COLORS[instrument.id] }} aria-hidden="true" />
                           {instrument.name}
@@ -232,7 +232,7 @@ export const InvestPlanTab = () => {
                       <td className="px-3 py-2.5 text-right tabular-nums">{formatPercentId(allocation[instrument.id])}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">{formatRupiah(start[instrument.id])}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums">{formatRupiah(final.byInstrument[instrument.id])}</td>
-                      <td className="hidden px-4 py-2.5 text-xs text-slate-600 md:table-cell sm:px-5">{instrument.apps.map(appName).join(', ')}</td>
+                      <td className="hidden px-4 py-2.5 text-xs text-slate-600 md:table-cell sm:px-5">{instrument.apps.slice(0, 3).map(appName).join(', ')}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -317,7 +317,7 @@ export const InvestPlanTab = () => {
         <Card title="What the numbers mean" icon={<Scale />} tone="sky">
           <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-700">
             <li>Yearly returns are long-run averages after typical fees and tax, not promises. Real years swing above and below.</li>
-            <li>“A bad year” is a drop seen in past crises (2008, 2013, 2020, 2025). Stocks have fallen 30–50% before recovering.</li>
+            <li>“A bad year” is a drop seen in past crises (2008, 2013, 2020, 2026). Stocks have fallen 30–50% before recovering.</li>
             <li>No rebalancing is assumed: each part grows on its own.</li>
             <li>Scenario assumptions and sources are in the Instruments and Past 10 years tabs.</li>
           </ul>

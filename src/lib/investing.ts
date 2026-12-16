@@ -148,19 +148,29 @@ export interface HistoryGrowthRow extends Record<HistoryKey, number> {
 }
 
 /**
+ * No official yearly series of average deposit rates was found, so a big-bank 1-year deposit is estimated at the year's
+ * average BI Rate (start and end) minus 1 percentage point — close to the 2,25–3% big banks paid at a 6% BI Rate in 2026.
+ */
+export const DEPOSIT_BELOW_BI_RATE = 1;
+
+export const estimatedDepositRate = (biRateStart: number, biRateEnd: number): number =>
+  Math.max(0, (biRateStart + biRateEnd) / 2 - DEPOSIT_BELOW_BI_RATE);
+
+/**
  * Rp 10 juta at the end of `HISTORY_START.year`, followed through each year: kept as cash; what the same basket of
- * goods costs (inflation); a 1-year deposit rolled over at that year's rate after 20% tax; gold, IHSG (price index,
- * no dividends) and US dollars at their year-end prices.
+ * goods costs (inflation); a 1-year deposit rolled over at the estimated rate after 20% tax; gold (Antam selling price),
+ * IHSG (price index, no dividends) and US dollars at their year-end prices.
  */
 export const growthOfTenMillion = (start = 10_000_000): HistoryGrowthRow[] => {
   const rows: HistoryGrowthRow[] = [{ year: HISTORY_START.year, cash: start, prices: start, deposit: start, gold: start, stocks: start, usd: start }];
-  HISTORY.forEach((year) => {
+  HISTORY.forEach((year, index) => {
     const prev = rows[rows.length - 1];
+    const depositRate = estimatedDepositRate((index === 0 ? HISTORY_START : HISTORY[index - 1]).biRate, year.biRate);
     rows.push({
       year: year.year,
       cash: start,
       prices: prev.prices * (1 + year.inflation / 100),
-      deposit: prev.deposit * (1 + (year.depositRate / 100) * (1 - DEPOSIT_TAX)),
+      deposit: prev.deposit * (1 + (depositRate / 100) * (1 - DEPOSIT_TAX)),
       gold: (start * year.goldPerGram) / HISTORY_START.goldPerGram,
       stocks: (start * year.ihsg) / HISTORY_START.ihsg,
       usd: (start * year.usdIdr) / HISTORY_START.usdIdr,

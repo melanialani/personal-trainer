@@ -25,6 +25,7 @@ export const ROUTES = [
   '/rosary',
   '/finance',
   '/finance/emergency',
+  '/finance/invest',
   '/finance/gold',
   '/finance/guide',
   '/bmi',

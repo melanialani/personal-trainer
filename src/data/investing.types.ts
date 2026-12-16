@@ -44,8 +44,6 @@ export interface HistoryYear {
   ihsg: number;
   /** Antam gold price per gram (selling price), rupiah, around year end. */
   goldPerGram: number;
-  /** Typical 1-year deposit rate, %. */
-  depositRate: number;
   /** Short note on what happened. */
   note: string;
 }
@@ -53,6 +51,8 @@ export interface HistoryYear {
 export interface InvestApp {
   id: string;
   name: string;
+  /** Short name for tight spots (the planner's "Buy via" column). */
+  short: string;
   company: string;
   /** What OJK license(s) it works under. */
   license: string;

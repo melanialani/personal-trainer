@@ -3,6 +3,29 @@
 Versions follow `MAJOR.MINOR.PATCH` (package.json `version`, shown in Data & Settings and in backup files).
 Each release has a test report in `docs/test-reports/v<version>/`.
 
+## 1.6.0 — 2026-12-16
+### Finance
+- **Invest** (new page, Finance → Invest) for a sum such as Rp 50 juta that can be split:
+  - **My plan**: money now, optional monthly top-up, years, inflation; three ready-made risk profiles
+    (Conservative / Moderate / Aggressive) or **My own split** (shares must add up to 100%; otherwise an error and
+    nothing is saved). Shows the result after N years, in today's money, the range from pessimistic to optimistic, what
+    a bad year could cost, the split with rupiah per instrument and example apps, a chart of three scenarios, and all
+    three profiles side by side under every scenario. Scenario choice is kept in the URL; the inputs are saved.
+  - **Past 10 years** (end 2016 – Dec 2026): what Rp 10 juta became in gold, IHSG, a deposit (estimated from the BI
+    Rate), US dollars, cash and prices; yearly inflation, BI Rate, USD/IDR, IHSG and Antam gold with what happened
+    (2018 rupiah, 2020 COVID, 2025 trading halts, the 2026 MSCI / war crash); lessons; 2027–2036 outlook with the
+    official forecasts, the return assumptions behind each scenario, risks and opportunities.
+  - **Instruments**: deposits, money market / bond / balanced / equity / index funds, retail government bonds (2026
+    series and coupons), stocks, gold (physical, Tring!, other digital gold, gold ETFs), crypto, US stocks, P2P lending.
+  - **Apps**: Bibit, Bareksa, Stockbit, Ajaib, IPOT / IPOT X, Tring! by Pegadaian (replaced Pegadaian Digital),
+    Pluang, Makmur, bank brokers and bank apps — license, products, where the money sits (RDN / custodian bank),
+    fees, minimum, who it suits and what to watch out for.
+  - **How to start**: order of steps for Rp 50 juta, and step by step for mutual funds, stocks, retail bonds, gold, and
+    safety checks (OJK license, AKSes KSEI, red flags).
+- Finance Guide includes the new articles (new **Investing** topic; the outlook topic has the 10-year review and the
+  2027–2036 projection); "Gambaran ekonomi Indonesia" updated to December 2026 figures.
+- Data: `finance.invest` (default Rp 50 juta, 10 years, 3% inflation, Moderate); older data and backups get the default.
+
 ## 1.5.0 — 2026-12-14
 ### Finance
 - **World gold price today** on the Gold page: the international spot price in rupiah per gram (gold-api.com ×

@@ -1,5 +1,6 @@
 import { Building2, Smartphone } from 'lucide-react';
-import { APP_GUIDES, INVEST_APPS } from '../../../data/investing';
+import { APP_GUIDES } from '../../../data/investGuides';
+import { INVEST_APPS } from '../../../data/investing';
 import { Badge } from '../../../shared/components/Badge';
 import { Card } from '../../../shared/components/Card';
 import { CareGuideCard } from '../../medicine/CareGuideCard';

@@ -1,4 +1,5 @@
 import type { CareGuide } from './careGuides';
+import { APP_GUIDES, HISTORY_GUIDES, INSTRUMENT_GUIDES, START_GUIDES } from './investGuides';
 
 /*
  * Personal finance guides (Finance → Guide). Content in Indonesian (by request), same shape as the care guides.
@@ -18,7 +19,7 @@ import type { CareGuide } from './careGuides';
 const FINANCE_DISCLAIMER =
   'Informasi edukasi umum, bukan saran investasi atau rekomendasi produk. Angka adalah perkiraan kasar; cek data dan suku bunga terbaru di situs BI, OJK, LPS, dan penyedia produk sebelum memutuskan.';
 
-export const FINANCE_GUIDES: CareGuide[] = [
+const SAVING_GUIDES: CareGuide[] = [
   {
     id: 'indonesia-outlook',
     title: 'Gambaran ekonomi Indonesia ke depan',
@@ -29,12 +30,12 @@ export const FINANCE_GUIDES: CareGuide[] = [
       {
         heading: 'Kondisi beberapa tahun terakhir',
         table: {
-          columns: ['Hal', 'Kondisi (± 2023–2025)', 'Artinya untuk kamu'],
+          columns: ['Hal', 'Kondisi (2016 – Des 2026)', 'Artinya untuk kamu'],
           rows: [
-            ['Inflasi', 'Rendah, ± 1,5–3% per tahun. Target BI 2,5% ± 1%.', 'Harga tetap naik tiap tahun. Uang yang didiamkan pelan-pelan kehilangan daya beli.'],
-            ['Rupiah vs USD', 'Dalam 10 tahun melemah dari kisaran Rp13.000-an ke Rp16.000-an per USD.', 'Barang impor, gadget, dan aset yang dihargai dalam dolar (termasuk emas) cenderung naik dalam rupiah.'],
-            ['Harga emas', 'Emas Antam naik dari ± Rp600 ribu/gram (2016) ke di atas Rp2 juta/gram (2025), naik tajam 2024–2025.', 'Bagus sebagai pelindung nilai jangka panjang, tapi setelah naik tajam bisa turun atau datar cukup lama.'],
-            ['Bunga simpanan', 'Tabungan biasa ± 0–1%, deposito ± 3–4,5% sebelum pajak 20%.', 'Tabungan biasa kalah dari inflasi. Untuk dana menganggur, cari tempat yang setidaknya menyamai inflasi.'],
+            ['Inflasi', 'Rata-rata ± 2,9% per tahun (5,5% di 2022; ± 3% di 2026). Target BI 2,5% ± 1%.', 'Harga tetap naik tiap tahun. Uang yang didiamkan pelan-pelan kehilangan daya beli.'],
+            ['Rupiah vs USD', 'Melemah dari Rp13.436 (akhir 2016) ke ± Rp18.400 (Des 2026, rekor terlemah) — ± 3% per tahun.', 'Barang impor, gadget, dan aset yang dihargai dalam dolar (termasuk emas) cenderung naik dalam rupiah.'],
+            ['Harga emas', 'Emas Antam naik dari ± Rp588 ribu/gram (akhir 2016) ke Rp2,5 juta (akhir 2025); rekor ± Rp3,17 juta Jan 2026 lalu turun ke ± Rp2,5 juta (Des 2026).', 'Bagus sebagai pelindung nilai jangka panjang, tapi setelah naik tajam bisa turun atau datar cukup lama.'],
+            ['Bunga simpanan', 'Tabungan biasa ± 0–1%; deposito bank besar ± 2,25–3%, bunga penjaminan LPS 4,25% (Des 2026); BI Rate naik ke 6,25%.', 'Tabungan biasa kalah dari inflasi. Untuk dana menganggur, cari tempat yang setidaknya menyamai inflasi.'],
           ],
         },
       },
@@ -319,8 +320,12 @@ export const FINANCE_GUIDES: CareGuide[] = [
   },
 ];
 
+/** Investing guides from Finance → Invest, so the guide search finds them too. */
+export const FINANCE_GUIDES: CareGuide[] = [...SAVING_GUIDES, ...INSTRUMENT_GUIDES, ...START_GUIDES, ...APP_GUIDES, ...HISTORY_GUIDES];
+
 export const FINANCE_TOPICS: { id: string; label: string; guideIds: string[] }[] = [
-  { id: 'outlook', label: 'Indonesia outlook', guideIds: ['indonesia-outlook'] },
+  { id: 'outlook', label: 'Indonesia outlook', guideIds: ['indonesia-outlook', ...HISTORY_GUIDES.map((g) => g.id)] },
+  { id: 'investing', label: 'Investing', guideIds: [...INSTRUMENT_GUIDES, ...START_GUIDES, ...APP_GUIDES].map((g) => g.id) },
   { id: 'cash', label: 'Cash & emergency fund', guideIds: ['cash-at-home', 'emergency-fund'] },
   { id: 'saving', label: 'Saving & where to keep it', guideIds: ['savings-rate', 'where-to-save'] },
   { id: 'gold', label: 'Gold', guideIds: ['gold-should-i', 'gold-digital-vs-physical'] },

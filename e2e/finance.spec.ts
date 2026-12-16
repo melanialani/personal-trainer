@@ -311,12 +311,134 @@ test.describe('Finance · Gold', () => {
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Invest
+// ---------------------------------------------------------------------------------------------------------------------
+test.describe('Finance · Invest', () => {
+  test('starts with Rp 50 juta, moderate, 10 years; a profile choice is saved and kept after reload', async ({ page, errors }) => {
+    await go(page, '/finance/invest');
+    await expect(page.getByRole('heading', { name: 'Invest', level: 1 })).toBeVisible();
+    await expect(input(page, 'Money to invest')).toHaveValue('50.000.000');
+    await expect(page.getByRole('radio', { name: /Moderate/ })).toHaveAttribute('aria-checked', 'true');
+    await expect(tile(page, 'After 10 years')).toContainText('Rp 97.124.702');
+
+    const profiles = card(page, 'All three profiles after 10 years');
+    await expect(profiles.locator('tbody tr')).toHaveCount(3);
+    await expect(profiles.locator('tr[aria-current="true"]')).toContainText('Moderate');
+
+    await page.getByRole('radio', { name: /Conservative/ }).click();
+    await expect(tile(page, 'After 10 years')).toContainText('Rp 87.248.776');
+    await expect(profiles.locator('tr[aria-current="true"]')).toContainText('Conservative');
+    await waitForSave(page, (data) => data?.finance?.invest?.profile === 'conservative');
+
+    await profiles.getByRole('button', { name: 'Use Aggressive' }).click();
+    await expect(page.getByRole('radio', { name: /Aggressive/ })).toHaveAttribute('aria-checked', 'true');
+    await waitForSave(page, (data) => data?.finance?.invest?.profile === 'aggressive');
+
+    await page.reload();
+    await expect(page.getByRole('radio', { name: /Aggressive/ })).toHaveAttribute('aria-checked', 'true');
+    expect(errors).toEqual([]);
+  });
+
+  test('own split: a total other than 100% is refused; 100% saves; scenarios change the result', async ({ page, errors }) => {
+    await go(page, '/finance/invest');
+    await page.getByRole('radio', { name: /My own split/ }).click();
+    await waitForSave(page, (data) => data?.finance?.invest?.profile === 'custom');
+
+    await input(page, 'Money market fund / deposit share').fill('100');
+    await expect(page.getByText('The shares add up to 185%; make them 100%')).toBeVisible();
+    for (const name of ['Retail gov. bonds / bond fund', 'Gold', 'Stock index fund / ETF']) await input(page, `${name} share`).fill('0');
+    await input(page, 'Individual stocks share').fill('');
+    await expect(page.getByText('Enter 0 to 100')).toBeVisible();
+    let data = await stored(page);
+    expect(data.finance.invest.custom).toEqual({ moneyMarket: 15, bonds: 35, gold: 15, indexFund: 30, stocks: 5 });
+
+    await input(page, 'Individual stocks share').fill('0');
+    await expect(page.getByText('Total: 100%')).toBeVisible();
+    await waitForSave(page, (d) => d?.finance?.invest?.custom?.moneyMarket === 100 && d.finance.invest.custom.stocks === 0);
+
+    // 100% money market for 1 year: 3,75% (base) / 2,5% (pessimistic) of Rp 50 juta.
+    await input(page, 'Years').fill('1');
+    await expect(tile(page, 'After 1 year')).toContainText('Rp 51.875.000');
+    await page.getByRole('group', { name: 'Scenario' }).getByRole('button', { name: 'Pessimistic' }).click();
+    await expect(page).toHaveURL(/scenario=pessimistic/);
+    await expect(tile(page, 'After 1 year')).toContainText('Rp 51.250.000');
+    await expect(card(page, 'All three profiles after 1 year').locator('tbody tr')).toHaveCount(4);
+
+    data = await stored(page);
+    expect(data.finance.invest).toMatchObject({ profile: 'custom', years: 1, amount: 50_000_000 });
+    expect(errors).toEqual([]);
+  });
+
+  test('invalid money and years show errors and save nothing; a monthly top-up is added', async ({ page, errors }) => {
+    await go(page, '/finance/invest');
+    await input(page, 'Money to invest').fill('');
+    await expect(page.getByText('Enter the amount to invest')).toBeVisible();
+    await input(page, 'Money to invest').fill('50000');
+    await expect(page.getByText(/^Enter Rp 100\.000 to/)).toBeVisible();
+    await input(page, 'Years').fill('0');
+    await expect(page.getByText('Enter 1 to 50')).toBeVisible();
+    await input(page, 'Inflation').fill('45');
+    await expect(page.getByText('Enter 0% to 30%')).toBeVisible();
+    await expect(page.getByText('Fix the highlighted fields')).toBeVisible();
+    await expect(tile(page, 'After 10 years')).toContainText('Rp 97.124.702');
+    let data = await stored(page);
+    expect(data.finance.invest).toMatchObject({ amount: 50_000_000, years: 10, inflationPercent: 3 });
+
+    await input(page, 'Money to invest').fill('20000000');
+    await input(page, 'Years').fill('2');
+    await input(page, 'Inflation').fill('3');
+    await input(page, 'Monthly top-up').fill('1000000');
+    await expect(tile(page, 'After 2 years')).toContainText('put in Rp 44.000.000');
+    data = await stored(page);
+    expect(data.finance.invest).toMatchObject({ amount: 20_000_000, monthlyTopUp: 1_000_000, years: 2 });
+    expect(errors).toEqual([]);
+  });
+
+  test('tabs: history, instruments, apps and how-to; Back returns to the previous tab', async ({ page, errors }) => {
+    await go(page, '/finance/invest');
+    await page.getByRole('button', { name: 'Past 10 years' }).click();
+    await expect(page).toHaveURL(/tab=history/);
+    await expect(card(page, 'Rp 10 juta at the end of 2016, 10 years later')).toBeVisible();
+    await expect(tile(page, 'Cash at home')).toContainText('Rp 10.000.000');
+    await expect(page.getByRole('heading', { name: 'Proyeksi 2027–2036: tiga skenario' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Instruments' }).click();
+    await expect(page.getByRole('heading', { name: 'Beda deposito, reksa dana, SBN, saham, dan emas — ringkas' })).toBeVisible();
+    await page.getByRole('button', { name: 'Apps' }).click();
+    await expect(page.getByRole('heading', { name: 'Tring! by Pegadaian' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Stockbit', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'How to start' }).click();
+    await expect(page.getByRole('heading', { name: 'Cara membuka rekening saham (Stockbit, Ajaib, IPOT, dll.)' })).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL(/tab=apps/);
+    await expect(page.getByRole('heading', { name: 'Tring! by Pegadaian' })).toBeVisible();
+    await page.goBack();
+    await page.goBack();
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/finance\/invest$/);
+    await expect(tile(page, 'After 10 years')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('the plan points to the emergency fund still missing', async ({ page, errors }) => {
+    await seed(page, { finance: { emergency: { monthlyExpenses: 5_000_000, currentFund: 5_000_000, monthlyTopUp: 0 } } });
+    await go(page, '/finance/invest');
+    // Target 3 × 5 jt = 15 jt, 5 jt saved → 10 jt to go.
+    await expect(card(page, 'Before you invest')).toContainText('You still need Rp 10.000.000 for yours.');
+    await card(page, 'Before you invest').getByRole('link', { name: /Emergency fund/ }).click();
+    await expect(page).toHaveURL(/#\/finance\/emergency$/);
+    expect(errors).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
 // Finance Guide
 // ---------------------------------------------------------------------------------------------------------------------
 test.describe('Finance · Guide', () => {
   test('search and topics narrow the guides; no match shows an empty state; clear resets', async ({ page, errors }) => {
     await go(page, '/finance/guide');
-    await expect(page.getByText('8 guides')).toBeVisible();
+    await expect(page.getByText('24 guides')).toBeVisible();
 
     await page.getByRole('button', { name: 'Gold', exact: true }).click();
     await expect(page.getByText('2 guides')).toBeVisible();
@@ -327,10 +449,16 @@ test.describe('Finance · Guide', () => {
     await page.getByLabel('Search finance guides').fill('LPS');
     await expect(page.getByRole('heading', { name: 'Tempat menyimpan uang: tabungan, deposito, reksa dana pasar uang, SBN' })).toBeVisible();
 
+    await page.getByLabel('Search finance guides').fill('');
+    await page.getByRole('button', { name: 'Investing', exact: true }).click();
+    await expect(page.getByText('14 guides')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Cara membeli SBN ritel (ORI, SR, SBR, ST)' })).toBeVisible();
+    await page.getByRole('button', { name: 'All topics' }).click();
+
     await page.getByLabel('Search finance guides').fill('zzzz tidak ada');
     await expect(page.getByText('No guides match')).toBeVisible();
     await page.getByRole('button', { name: 'Clear search & topic' }).click();
-    await expect(page.getByText('8 guides')).toBeVisible();
+    await expect(page.getByText('24 guides')).toBeVisible();
     expect(errors).toEqual([]);
   });
 

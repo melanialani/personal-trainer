@@ -1,7 +1,8 @@
 import { CalendarRange, ChartLine, History } from 'lucide-react';
 import { useMemo } from 'react';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { HISTORY, HISTORY_GUIDES, HISTORY_START } from '../../../data/investing';
+import { HISTORY_GUIDES } from '../../../data/investGuides';
+import { HISTORY, HISTORY_START } from '../../../data/investing';
 import { formatIdNumber, formatPercentId, formatRupiah, formatRupiahCompact } from '../../../lib/format';
 import { growthOfTenMillion, type HistoryKey } from '../../../lib/investing';
 import { Card } from '../../../shared/components/Card';
@@ -13,9 +14,9 @@ import { StatMoney } from '../StatMoney';
 const TILE_TONES = ['amber', 'emerald', 'sky', 'rose', 'violet', 'teal'] as const;
 
 const HISTORY_SERIES: { key: HistoryKey; label: string; hint: string; color: string; dashed?: boolean }[] = [
-  { key: 'gold', label: 'Gold (Antam)', hint: 'selling price per gram', color: '#f59e0b' },
+  { key: 'gold', label: 'Gold (Antam)', hint: 'buy price; selling back gets ≈ 10% less', color: '#f59e0b' },
   { key: 'stocks', label: 'Stocks (IHSG)', hint: 'price index only', color: '#10b981' },
-  { key: 'deposit', label: 'Deposit', hint: '1-year, rolled over, after 20% tax', color: '#0ea5e9' },
+  { key: 'deposit', label: 'Deposit (estimate)', hint: '1-year, big bank, after 20% tax', color: '#0ea5e9' },
   { key: 'usd', label: 'US dollar', hint: 'cash dollars, no interest', color: '#f43f5e' },
   { key: 'prices', label: 'Prices (inflation)', hint: 'what the same shopping costs', color: '#8b5cf6', dashed: true },
   { key: 'cash', label: 'Cash at home', hint: 'stays the same, buys less', color: '#94a3b8', dashed: true },
@@ -79,7 +80,7 @@ export const InvestHistoryTab = () => {
         </ResponsiveContainer>
       </Card>
 
-      <Card title="The numbers, year by year" icon={<CalendarRange />} tone="violet" subtitle="Year-end values. Sources are listed below." bodyClassName="">
+      <Card title="The numbers, year by year" icon={<CalendarRange />} tone="violet" subtitle="Year-end values (2026 = mid-December; inflation = November). From BPS, Bank Indonesia, IDX and Antam, via news reports." bodyClassName="">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -110,7 +111,7 @@ export const InvestHistoryTab = () => {
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <div className="space-y-4">
         {HISTORY_GUIDES.map((guide) => (
           <CareGuideCard key={guide.id} guide={guide} />
         ))}
