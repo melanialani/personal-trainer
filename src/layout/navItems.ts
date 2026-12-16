@@ -32,6 +32,7 @@ import {
   Settings,
   Target,
   Timer,
+  TrendingUp,
   UtensilsCrossed,
   type LucideIcon,
 } from 'lucide-react';
@@ -141,11 +142,12 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'finance',
     label: 'Finance',
     shortLabel: 'Finance',
-    description: 'Savings simulator, emergency fund, gold and money guides',
+    description: 'Savings simulator, emergency fund, investing, gold and money guides',
     icon: Wallet,
     items: [
       { path: '/finance', label: 'Savings Simulator', shortLabel: 'Simulator', icon: PiggyBank },
       { path: '/finance/emergency', label: 'Emergency Fund', shortLabel: 'Emergency', icon: LifeBuoy },
+      { path: '/finance/invest', label: 'Invest', shortLabel: 'Invest', icon: TrendingUp },
       { path: '/finance/gold', label: 'Gold', shortLabel: 'Gold', icon: Coins },
       { path: '/finance/guide', label: 'Finance Guide', shortLabel: 'Guide', icon: Lightbulb },
     ],

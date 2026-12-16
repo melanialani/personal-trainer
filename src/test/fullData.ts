@@ -68,6 +68,14 @@ export const buildFullData = (): AppData => {
     finance: {
       simulator: { monthlyIncome: 12_500_000, savingsPercent: 25, startingBalance: 5_000_000, annualReturnPercent: 5.5, annualRaisePercent: 4, inflationPercent: 2.5, years: 15 },
       emergency: { monthlyExpenses: 7_000_000, isSingleIncome: true, isIrregularIncome: false, hasDependents: true, targetMonths: 9, currentFund: 15_000_000, monthlyTopUp: 1_500_000 },
+      invest: {
+        amount: 50_000_000,
+        monthlyTopUp: 1_000_000,
+        years: 12,
+        inflationPercent: 3.5,
+        profile: 'custom',
+        custom: { moneyMarket: 20, bonds: 25, gold: 15, indexFund: 30, stocks: 10 },
+      },
       goldPurchases: [
         { id: 'g-1', date: '2026-09-01', grams: 0.5, pricePerGram: 1_950_000, kind: 'digital', provider: 'Pegadaian Digital' },
         { id: 'g-2', date: '2026-10-15', grams: 5, pricePerGram: 2_100_000, kind: 'physical', provider: 'Antam Logam Mulia', note: 'Sertifikat di lemari' },

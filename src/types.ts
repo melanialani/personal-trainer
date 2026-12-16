@@ -326,9 +326,31 @@ export interface EmergencyFundInputs {
   monthlyTopUp: number;
 }
 
+/** Where the investment planner puts money (Finance → Invest). */
+export type InstrumentId = 'moneyMarket' | 'bonds' | 'gold' | 'indexFund' | 'stocks';
+
+/** Ready-made splits by risk appetite; 'custom' uses `InvestPlanInputs.custom`. */
+export type RiskProfileId = 'conservative' | 'moderate' | 'aggressive' | 'custom';
+
+/** Percent of the money per instrument; the planner requires a total of 100. */
+export type Allocation = Record<InstrumentId, number>;
+
+/** Inputs of the investment planner, kept so the page reopens with the user's numbers. Money in rupiah. */
+export interface InvestPlanInputs {
+  /** Money invested at the start. */
+  amount: number;
+  /** Added every month (0 = none), split like the starting money. */
+  monthlyTopUp: number;
+  years: number;
+  inflationPercent: number;
+  profile: RiskProfileId;
+  custom: Allocation;
+}
+
 export interface FinanceState {
   simulator: SavingsSimInputs;
   emergency: EmergencyFundInputs;
+  invest: InvestPlanInputs;
   goldPurchases: GoldPurchase[];
   /** Today's buyback price per gram (what a seller gets), entered by hand; 0 = not set. */
   goldBuybackPrice: number;

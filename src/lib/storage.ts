@@ -27,6 +27,7 @@ import type {
 } from '../types';
 import { isDateKey, todayKey } from './date';
 import { createDefaultFinance, DEFAULT_EMERGENCY, DEFAULT_SIMULATOR, isInRange, LIMITS } from './finance';
+import { normalizeInvest } from './investing';
 
 // The backup app id keeps the old "fitplan" name so existing backups keep working.
 const EXPORT_APP_ID = 'fitplan';
@@ -291,6 +292,7 @@ const normalizeFinance = (raw: unknown): FinanceState => {
       currentFund: pickInRange(em.currentFund, LIMITS.money, DEFAULT_EMERGENCY.currentFund),
       monthlyTopUp: pickInRange(em.monthlyTopUp, LIMITS.money, DEFAULT_EMERGENCY.monthlyTopUp),
     },
+    invest: normalizeInvest(raw.invest),
     goldPurchases: Array.isArray(raw.goldPurchases)
       ? raw.goldPurchases.map(normalizeGoldPurchase).filter((item): item is GoldPurchase => item !== null)
       : [],

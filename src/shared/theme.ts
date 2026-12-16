@@ -50,3 +50,19 @@ export const CHART_TOOLTIP = {
 } as const;
 
 export const CHART_BAR = { radius: [6, 6, 0, 0] as [number, number, number, number], maxBarSize: 36 };
+
+/** Investment planner: one fixed hue per instrument (Finance → Invest), so the split reads the same everywhere. */
+export const INSTRUMENT_COLORS = {
+  moneyMarket: '#0ea5e9',
+  bonds: '#6366f1',
+  gold: '#f59e0b',
+  indexFund: '#10b981',
+  stocks: '#f43f5e',
+} as const;
+
+/** Investment scenarios: pessimistic, base and optimistic lines. */
+export const SCENARIO_COLORS = {
+  pessimistic: '#f43f5e',
+  base: 'var(--color-brand-600)',
+  optimistic: '#10b981',
+} as const;

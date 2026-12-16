@@ -1,4 +1,5 @@
 import type { EmergencyFundInputs, FinanceState, GoldPurchase, SavingsSimInputs } from '../types';
+import { createDefaultInvest } from './investing';
 import { roundTo, sumBy } from './math';
 
 /*
@@ -29,6 +30,7 @@ export const DEFAULT_EMERGENCY: EmergencyFundInputs = {
 export const createDefaultFinance = (): FinanceState => ({
   simulator: { ...DEFAULT_SIMULATOR },
   emergency: { ...DEFAULT_EMERGENCY },
+  invest: createDefaultInvest(),
   goldPurchases: [],
   goldBuybackPrice: 0,
   goldPriceDate: '',
