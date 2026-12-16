@@ -347,10 +347,30 @@ export interface InvestPlanInputs {
   custom: Allocation;
 }
 
+/** An investment the user actually bought (Finance → Invest → My investments). Money in rupiah. */
+export interface Holding {
+  id: string;
+  /** Date bought (YYYY-MM-DD). */
+  date: string;
+  instrument: InstrumentId;
+  /** Product name, e.g. "ORI031" or a fund's name. */
+  product: string;
+  /** App or bank it was bought through ('' = not given). */
+  app: string;
+  /** Money put in. */
+  amount: number;
+  /** Value today as shown in the app; 0 = not entered yet (the amount put in is used). */
+  currentValue: number;
+  /** Date the value was entered ('' = not entered). */
+  valueDate: string;
+  note?: string;
+}
+
 export interface FinanceState {
   simulator: SavingsSimInputs;
   emergency: EmergencyFundInputs;
   invest: InvestPlanInputs;
+  holdings: Holding[];
   goldPurchases: GoldPurchase[];
   /** Today's buyback price per gram (what a seller gets), entered by hand; 0 = not set. */
   goldBuybackPrice: number;

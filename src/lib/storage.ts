@@ -10,6 +10,7 @@ import type {
   FinanceState,
   FoodItem,
   GoldPurchase,
+  Holding,
   JournalCommitment,
   JournalEntry,
   JournalPrefs,
@@ -27,7 +28,7 @@ import type {
 } from '../types';
 import { isDateKey, todayKey } from './date';
 import { createDefaultFinance, DEFAULT_EMERGENCY, DEFAULT_SIMULATOR, isInRange, LIMITS } from './finance';
-import { normalizeInvest } from './investing';
+import { normalizeHolding, normalizeInvest } from './investing';
 
 // The backup app id keeps the old "fitplan" name so existing backups keep working.
 const EXPORT_APP_ID = 'fitplan';
@@ -293,6 +294,7 @@ const normalizeFinance = (raw: unknown): FinanceState => {
       monthlyTopUp: pickInRange(em.monthlyTopUp, LIMITS.money, DEFAULT_EMERGENCY.monthlyTopUp),
     },
     invest: normalizeInvest(raw.invest),
+    holdings: Array.isArray(raw.holdings) ? raw.holdings.map(normalizeHolding).filter((item): item is Holding => item !== null) : [],
     goldPurchases: Array.isArray(raw.goldPurchases)
       ? raw.goldPurchases.map(normalizeGoldPurchase).filter((item): item is GoldPurchase => item !== null)
       : [],
@@ -343,7 +345,8 @@ export const hasUserData = (data: AppData): boolean =>
   data.fasting.sessions.length > 0 ||
   data.periods.length > 0 ||
   data.journal.length > 0 ||
-  data.finance.goldPurchases.length > 0;
+  data.finance.goldPurchases.length > 0 ||
+  data.finance.holdings.length > 0;
 
 /** Size of the data as stored (UTF-8 bytes of its JSON). */
 export const dataSizeBytes = (data: AppData): number => new Blob([JSON.stringify(data)]).size;

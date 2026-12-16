@@ -48,6 +48,12 @@ export const INSTRUMENTS: Instrument[] = [
     returns: { pessimistic: 2.5, base: 3.75, optimistic: 4.75 },
     badYearDropPercent: 0,
     apps: ['bibit', 'bareksa', 'ajaib', 'makmur', 'bank-apps'],
+    entry: {
+      mode: 'now',
+      months: 1,
+      how: 'Beli sekaligus di reksa dana pasar uang (RDPU). Ini juga "tempat parkir" untuk porsi yang masih menunggu dibeli.',
+      why: 'Harga RDPU hampir tidak pernah turun, jadi tidak ada untungnya mencicil. Bisa dicairkan 1–2 hari kerja.',
+    },
   },
   {
     id: 'bonds',
@@ -57,6 +63,12 @@ export const INSTRUMENTS: Instrument[] = [
     returns: { pessimistic: 4.5, base: 5.9, optimistic: 7 },
     badYearDropPercent: 5,
     apps: ['bibit', 'bareksa', 'ipot', 'bank-apps'],
+    entry: {
+      mode: 'wait',
+      months: 1,
+      how: 'Tunggu masa penawaran SBN ritel (ORI/SR/ST, ada beberapa kali setahun; ORI biasanya dibuka awal tahun). Sambil menunggu, parkir di RDPU. Alternatif tanpa menunggu: reksa dana pendapatan tetap.',
+      why: 'SBN ritel dijamin negara dan kuponnya dikunci saat beli (2026: 5,45–7,05%/tahun), jadi waktu beli tidak perlu ditebak — cukup ikut masa penawaran berikutnya.',
+    },
   },
   {
     id: 'gold',
@@ -66,6 +78,12 @@ export const INSTRUMENTS: Instrument[] = [
     returns: { pessimistic: 1, base: 6.5, optimistic: 11 },
     badYearDropPercent: 25,
     apps: ['tring', 'bareksa', 'pluang', 'ipot'],
+    entry: {
+      mode: 'monthly',
+      months: 10,
+      how: 'Cicil tiap bulan (emas digital mulai Rp10 ribu). Kalau mau emas fisik, cetak setelah terkumpul ≥ 5 gram.',
+      why: 'Harga emas naik-turun tajam (Antam turun ± 20% dari rekor Jan 2026 ke Des 2026) dan selisih harga beli dengan harga jual kembali (buyback) besar — emas Antam Des 2026: Rp2.495.000 vs Rp2.223.000 per gram (±11%). Mencicil meratakan harga beli, sehingga tidak "nyangkut" di puncak.',
+    },
   },
   {
     id: 'indexFund',
@@ -75,6 +93,12 @@ export const INSTRUMENTS: Instrument[] = [
     returns: { pessimistic: 2, base: 9, optimistic: 14 },
     badYearDropPercent: 40,
     apps: ['bibit', 'bareksa', 'ajaib', 'ipot', 'stockbit'],
+    entry: {
+      mode: 'monthly',
+      months: 6,
+      how: 'Cicil tiap bulan di reksa dana indeks / ETF (mis. indeks LQ45 atau IDX30), pakai fitur beli rutin (auto-debit) bila ada.',
+      why: 'Saham bisa turun 40% dalam setahun (IHSG 2026 ±−40%). Masuk bertahap mengurangi risiko membeli tepat sebelum jatuh; reksa dana indeks sudah tersebar di puluhan saham.',
+    },
   },
   {
     id: 'stocks',
@@ -84,6 +108,12 @@ export const INSTRUMENTS: Instrument[] = [
     returns: { pessimistic: 0, base: 8.5, optimistic: 15 },
     badYearDropPercent: 50,
     apps: ['stockbit', 'ajaib', 'ipot', 'bank-brokers'],
+    entry: {
+      mode: 'monthly',
+      months: 12,
+      how: 'Mulai paling akhir, setelah porsi lain jalan. Beli bertahap, 3–5 saham besar yang dipahami bisnisnya, lewat sekuritas (RDN atas nama sendiri).',
+      why: 'Saham satuan paling berisiko (bisa −50%) dan butuh waktu belajar. Porsi kecil + bertahap = belajar dengan uang yang siap hilang sebagian.',
+    },
   },
 ];
 

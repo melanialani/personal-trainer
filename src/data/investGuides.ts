@@ -24,6 +24,12 @@ import type { CareGuide } from './careGuides';
  *   license revoked 3 May 2024, Investree 21 Oct 2024 (OJK); Akseleran default 2025 (Kontan, Bisnis).
  * - Opening accounts: KSEI AKSes (akses.ksei.co.id), SID/SRE/RDN (KSEI, Bareksa, Ajaib), SBN billing via MPN (Kemenkeu FAQ,
  *   Bareksa), Logam Mulia online queue (Bisnis), Satgas PASTI / IASC (OJK).
+ * - Unused RDN (checked 16 Dec 2026): BCA RDN "tanpa biaya" (bca.co.id → RDN); CIMB Niaga RDN 0% interest below Rp100 juta
+ *   (cimbniaga.co.id → RDN); 20% final tax on deposit / savings interest (PP 131/2000, PMK 212/2018; DDTC); RDN with Rp0
+ *   balance can turn dormant (Pluang FAQ) or after ± 180 days without activity at some brokers (BNI Sekuritas via news);
+ *   dormant investment accounts and re-activation (Pasardana 8 Jun 2026); bank accounts inactive 5 years = dormant under
+ *   POJK 24/2025 (Bisnis 21 Dec 2025). Fees and interest of Permata RDN (Ajaib) not found on an official page.
+ * - Beginner plan figures: the app's own conservative profile and scenarios (lib/investing.test.ts keeps them true).
  */
 
 export const INVEST_DISCLAIMER =
@@ -366,7 +372,119 @@ export const START_GUIDES: CareGuide[] = [
           '5. Masukkan porsi pasar uang dan pendapatan tetap sekarang. Porsi saham/indeks dan emas dibeli bertahap 6–12 bulan (mis. 1/6 tiap bulan) supaya tidak masuk di harga puncak.',
           '6. Saat SBN ritel dibuka (biasanya Jan, Mar, Mei, Jul, Agu, Sep, Nov), pindahkan porsi SBN dari pasar uang.',
           '7. Setahun sekali kembalikan ke porsi awal (rebalancing): jual yang naik banyak, tambah yang tertinggal.',
-          '8. Cek semua kepemilikan di AKSes KSEI dan simpan catatan (aplikasi, produk, tanggal, nominal).',
+          '8. Cek semua kepemilikan di AKSes KSEI dan catat tiap pembelian di tab My investments (produk, aplikasi, tanggal, nominal) untuk melihat sisa yang belum dibeli.',
+        ],
+      },
+    ],
+    relatedMedicineIds: [],
+  },
+  {
+    id: 'start-from-deposits',
+    title: 'Dari deposito ke investasi: rencana konservatif Rp50 juta',
+    summary: 'Untuk yang selama ini hanya main deposito: porsi tiap instrumen, langkah awal, dan perkiraan hasil 10 tahun dibanding deposito saja.',
+    symptoms: [],
+    disclaimer: INVEST_DISCLAIMER,
+    sections: [
+      {
+        heading: 'Porsi tiap profil (persen dari uang yang diinvestasikan)',
+        table: {
+          columns: ['Instrumen', 'Konservatif', 'Moderat', 'Agresif'],
+          rows: [
+            ['Reksa dana pasar uang', '30%', '15%', '5%'],
+            ['SBN ritel / RD pendapatan tetap', '50%', '35%', '20%'],
+            ['Emas', '10%', '15%', '15%'],
+            ['Reksa dana indeks saham', '10%', '30%', '45%'],
+            ['Saham satuan', '0%', '5%', '15%'],
+            ['Perkiraan turun di tahun buruk', '± 9%', '± 20%', '± 30%'],
+            ['Cocok untuk uang yang tidak dipakai', '≥ 2 tahun', '≥ 5 tahun', '≥ 10 tahun'],
+          ],
+        },
+      },
+      {
+        heading: 'Kenapa konservatif dulu',
+        points: [
+          'Belum pernah melihat investasi turun. Profil konservatif paling mirip deposito: 80% di pasar uang dan SBN yang hampir tidak pernah turun.',
+          'Tahun buruk diperkirakan memotong ± 9% (± Rp4,5 juta dari Rp50 juta) — terasa, tapi tidak membuat panik jual.',
+          'Setelah 1–2 tahun nyaman, porsi reksa dana indeks bisa dinaikkan ke arah moderat.',
+        ],
+      },
+      {
+        heading: 'Rencana Rp50 juta (konservatif)',
+        table: {
+          columns: ['Porsi', 'Nominal', 'Di mana / cara masuk'],
+          rows: [
+            ['Pasar uang 30%', 'Rp15 juta', 'Reksa dana pasar uang, beli sekaligus sekarang.'],
+            ['SBN 50%', 'Rp25 juta', 'Tunggu penawaran SBN ritel berikutnya (ORI biasanya awal tahun). Sementara parkir di reksa dana pasar uang.'],
+            ['Emas 10%', 'Rp5 juta', 'Tring! (Pegadaian) atau emas Bareksa mitra Pegadaian, ± Rp500 ribu/bulan selama 10 bulan.'],
+            ['Reksa dana indeks 10%', 'Rp5 juta', '± Rp830 ribu/bulan selama 6 bulan (fitur beli rutin).'],
+            ['Saham satuan 0%', '—', 'Belum perlu.'],
+          ],
+        },
+      },
+      {
+        heading: 'Perkiraan setelah 10 tahun (tanpa tambahan bulanan)',
+        table: {
+          columns: ['Skenario', 'Konservatif', 'Semua di pasar uang / deposito'],
+          rows: [
+            ['Pesimis', '± Rp70 juta', '± Rp64 juta'],
+            ['Dasar', '± Rp87 juta', '± Rp72 juta'],
+            ['Optimis', '± Rp106 juta', '± Rp80 juta'],
+          ],
+        },
+        text: 'Perkiraan app sendiri (bukan janji), dihitung dari asumsi hasil per tahun di tab Instruments. Ubah angka di tab My plan untuk melihat versi kamu.',
+      },
+      {
+        heading: 'Langkah memulai',
+        points: [
+          '1. Dana darurat tetap terpisah (halaman Emergency Fund). Rp50 juta ini hanya uang yang tidak dipakai ≥ 2 tahun.',
+          '2. Pakai akun yang sudah ada. Bareksa sudah menjual reksa dana, SBN, dan emas (pilih mitra Pegadaian); tidak perlu buka Bibit. Untuk emas terpisah, Tring! (Pegadaian).',
+          '3. Masukkan Rp40 juta (porsi pasar uang + SBN) ke reksa dana pasar uang sekarang.',
+          '4. Atur beli rutin bulanan untuk emas dan reksa dana indeks.',
+          '5. Saat SBN ritel dibuka, cairkan Rp25 juta dari pasar uang dan beli SBN (minimal Rp1 juta per seri).',
+          '6. Catat tiap pembelian di tab My investments; cek kepemilikan di AKSes KSEI.',
+        ],
+      },
+    ],
+    relatedMedicineIds: [],
+  },
+  {
+    id: 'start-unused-rdn',
+    title: 'Punya RDN tapi tidak dipakai: ada biaya atau pajak?',
+    summary: 'RDN (rekening dana nasabah) dari Ajaib, Bareksa, Stockbit, dll. yang dibiarkan kosong: umumnya tanpa biaya admin, tapi bisa jadi dormant.',
+    symptoms: [],
+    disclaimer: INVEST_DISCLAIMER,
+    sections: [
+      {
+        heading: 'Apa itu RDN',
+        text: 'Rekening bank khusus atas namamu untuk transaksi saham, dibuka otomatis saat daftar di sekuritas (Ajaib: Permata / CIMB Niaga; Bareksa Saham: BCA; Stockbit: BCA / Jago). Analogi: dompet khusus untuk belanja saham — uangnya di bank, bukan di aplikasi. Reksa dana tidak memakai RDN.',
+      },
+      {
+        heading: 'Biaya dan pajak',
+        table: {
+          columns: ['Hal', 'Umumnya', 'Catatan'],
+          rows: [
+            ['Biaya admin bulanan', 'Tidak ada', 'Contoh: BCA menulis RDN "tanpa biaya". Tidak ada saldo minimal yang dipotong.'],
+            ['Bunga', 'Kecil atau 0%', 'Contoh: CIMB Niaga 0% untuk saldo di bawah Rp100 juta. Bunga RDN Permata (Ajaib) tidak ditemukan di situs resmi — tanya ke Ajaib.'],
+            ['Pajak', 'Hanya atas bunga, 20% final', 'Saldo Rp0 → tidak ada bunga → tidak ada pajak. Tidak ada pajak karena "tidak dipakai".'],
+            ['Tarik dana ke bank lain', 'Bisa kena biaya transfer', 'Tarik lewat aplikasi sekuritas (bukan langsung dari bank).'],
+          ],
+        },
+      },
+      {
+        heading: 'Risiko kalau dibiarkan',
+        points: [
+          'Bisa berstatus dormant (tidak aktif): ada yang saat saldo Rp0, ada yang setelah ± 180 hari tanpa transaksi, tergantung sekuritas dan bank. Rekening bank yang tidak aktif 5 tahun dianggap dormant (POJK 24/2025).',
+          'Akun dormant perlu diaktifkan lagi lewat customer service sekuritas sebelum bisa transaksi; kadang perlu verifikasi ulang.',
+          'SID (nomor tunggal investor) tetap berlaku, dan saham yang pernah dibeli tetap tercatat di KSEI atas namamu.',
+        ],
+      },
+      {
+        heading: 'Yang perlu dilakukan',
+        points: [
+          'Tidak perlu menutup. Kalau tidak dipakai, biarkan saja — tidak ada biaya yang menumpuk.',
+          'Kalau ada saldo kecil yang tersisa, tarik ke rekening bank pribadimu.',
+          'Kalau nanti mau mulai saham (porsi saham di profil moderat/agresif), pakai RDN yang sudah ada; tidak perlu buka sekuritas baru.',
+          'Untuk kepastian, tanyakan ke customer service Ajaib dan Bareksa: "Apakah RDN saya ada biaya, bunga, atau status dormant?"',
         ],
       },
     ],
@@ -640,6 +758,15 @@ export const APP_GUIDES: CareGuide[] = [
           'Ingin belajar saham langsung: tambah Stockbit (komunitas, biaya rendah) atau Ajaib (paling simpel) untuk porsi kecil.',
           'Sudah nyaman di satu bank: aplikasi bank (deposito, SBN, reksa dana) atau sekuritas grup bank (MOST, BRIGHTS, BIONS).',
           'Hindari menyebar ke terlalu banyak aplikasi — sulit dipantau dan mudah lupa.',
+        ],
+      },
+      {
+        heading: 'Kenapa Bibit disebut lebih dulu, bukan Bareksa?',
+        points: [
+          'Kriteria: izin OJK → produk yang dibutuhkan → biaya → kemudahan → rekam jejak. Bibit dan Bareksa sama di tiga kriteria pertama: APERD berizin OJK, menjual reksa dana dan SBN, biaya beli/jual reksa dana umumnya 0%.',
+          'Bibit unggul di kemudahan untuk yang belum pernah: robo-advisor, Nabung Rutin auto-debit, bayar gratis dari Bank Jago.',
+          'Bareksa unggul di pilihan: 200+ reksa dana dan emas dari 3 mitra dalam satu aplikasi.',
+          'Reksa dana yang sama memberi hasil yang sama di aplikasi mana pun. Jadi kalau sudah punya akun Bareksa, pakai saja — tidak ada alasan pindah.',
         ],
       },
     ],

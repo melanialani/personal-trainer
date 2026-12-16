@@ -15,6 +15,7 @@ import { StatTile } from '../../shared/components/StatTile';
 import { useAppData } from '../../store/AppDataContext';
 import type { GoldPurchase } from '../../types';
 import { FinanceDisclaimer } from './FinanceDisclaimer';
+import { WhyCard } from './WhyCard';
 import { StatMoney } from './StatMoney';
 import { GoldPriceModal } from './GoldPriceModal';
 import { GoldPurchaseModal } from './GoldPurchaseModal';
@@ -56,6 +57,7 @@ export const GoldPage = () => {
         }
       />
       <FinanceDisclaimer />
+      <WhyCard page="gold" className="mb-4" />
 
       <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
         <StatTile

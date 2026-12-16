@@ -21,6 +21,7 @@ import { StatTile } from '../../shared/components/StatTile';
 import { useAppData } from '../../store/AppDataContext';
 import type { SavingsSimInputs } from '../../types';
 import { FinanceDisclaimer } from './FinanceDisclaimer';
+import { WhyCard } from './WhyCard';
 import { StatMoney } from './StatMoney';
 import { SavingsChart } from './SavingsChart';
 import { useFinanceForm } from './useFinanceForm';
@@ -49,6 +50,7 @@ export const SavingsSimulatorPage = () => {
         description="If you save a share of your salary every month, how much will you have? Results update as you type."
       />
       <FinanceDisclaimer />
+      <WhyCard page="simulator" className="mb-4" />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[340px_minmax(0,1fr)]">
         <Card title="Your numbers" icon={<SlidersHorizontal />} subtitle="Saved automatically on this device.">

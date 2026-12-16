@@ -21,6 +21,8 @@ export interface Instrument {
   badYearDropPercent: number;
   /** App ids (INVEST_APPS) that sell it — examples, not recommendations. */
   apps: string[];
+  /** How to put money in: all now, spread over `months`, or wait for an offer (retail bonds). Text in Indonesian. */
+  entry: { mode: 'now' | 'monthly' | 'wait'; months: number; how: string; why: string };
 }
 
 export interface RiskProfile {

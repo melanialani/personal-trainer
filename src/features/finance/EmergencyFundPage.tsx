@@ -11,6 +11,7 @@ import { StatTile } from '../../shared/components/StatTile';
 import { useAppData } from '../../store/AppDataContext';
 import type { EmergencyFundInputs } from '../../types';
 import { FinanceDisclaimer } from './FinanceDisclaimer';
+import { WhyCard } from './WhyCard';
 import { StatMoney } from './StatMoney';
 import { useFinanceForm } from './useFinanceForm';
 
@@ -37,6 +38,7 @@ export const EmergencyFundPage = () => {
         description="Money for job loss, illness or urgent repairs: how much you need, where to keep it and when it is full."
       />
       <FinanceDisclaimer />
+      <WhyCard page="emergency" className="mb-4" />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[340px_minmax(0,1fr)]">
         <Card title="Your situation" icon={<SlidersHorizontal />} subtitle="Saved automatically on this device.">

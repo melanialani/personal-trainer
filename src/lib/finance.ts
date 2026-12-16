@@ -31,6 +31,7 @@ export const createDefaultFinance = (): FinanceState => ({
   simulator: { ...DEFAULT_SIMULATOR },
   emergency: { ...DEFAULT_EMERGENCY },
   invest: createDefaultInvest(),
+  holdings: [],
   goldPurchases: [],
   goldBuybackPrice: 0,
   goldPriceDate: '',

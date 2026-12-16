@@ -1,7 +1,8 @@
 import { HISTORY, HISTORY_START, INSTRUMENTS, RISK_PROFILES, SCENARIOS } from '../data/investing';
 import type { ScenarioId } from '../data/investing.types';
-import type { Allocation, InstrumentId, InvestPlanInputs, RiskProfileId } from '../types';
-import { type Draft, type FieldErrors, isInRange, LIMITS } from './finance';
+import type { Allocation, GoldPurchase, Holding, InstrumentId, InvestPlanInputs, RiskProfileId } from '../types';
+import { isDateKey } from './date';
+import { type Draft, type FieldErrors, isInRange, LIMITS, summarizeGold } from './finance';
 import { sumBy } from './math';
 
 /*
@@ -251,5 +252,155 @@ export const normalizeInvest = (raw: unknown): InvestPlanInputs => {
     inflationPercent: num(r.inflationPercent, LIMITS.rate.min, LIMITS.rate.max, fallback.inflationPercent),
     profile: PROFILE_IDS.includes(r.profile as RiskProfileId) ? (r.profile as RiskProfileId) : fallback.profile,
     custom: customIsValid ? custom : fallback.custom,
+  };
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Getting in: how to put each part of the plan in (now, spread over months, or wait for a bond offer)
+// ---------------------------------------------------------------------------------------------------------------------
+
+export interface EntryStep {
+  instrument: InstrumentId;
+  amount: number;
+  mode: 'now' | 'monthly' | 'wait';
+  /** Months to spread the buying over ('monthly' only; otherwise 1). */
+  months: number;
+  /** Amount per month for 'monthly'; the whole amount otherwise. */
+  perMonth: number;
+}
+
+/** The plan's parts that hold money, each with how to buy it (see `INSTRUMENTS[].entry`). */
+export const entryPlan = (amount: number, allocation: Allocation): EntryStep[] => {
+  const parts = splitAmount(amount, allocation);
+  return INSTRUMENTS.filter((instrument) => parts[instrument.id] > 0).map((instrument) => {
+    const { mode, months } = instrument.entry;
+    const spread = mode === 'monthly' ? months : 1;
+    return { instrument: instrument.id, amount: parts[instrument.id], mode, months: spread, perMonth: parts[instrument.id] / spread };
+  });
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// My investments: what was actually bought, compared with the plan
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Value of a holding: the value entered, or what was put in when no value was entered yet. */
+export const holdingValue = (holding: Holding): number => (holding.currentValue > 0 ? holding.currentValue : holding.amount);
+
+export interface HoldingRow {
+  instrument: InstrumentId;
+  /** Planned rupiah for this part (plan amount × share). */
+  planned: number;
+  /** Money put in so far. */
+  invested: number;
+  /** Still to buy to reach the plan (0 when reached). */
+  toBuy: number;
+  value: number;
+  /** Share of everything held, in %. */
+  actualPercent: number;
+  /** Target share of the plan, in %. */
+  targetPercent: number;
+}
+
+export interface HoldingsSummary {
+  rows: HoldingRow[];
+  invested: number;
+  value: number;
+  gain: number;
+  /** Gain in % of what was put in; null with nothing put in. */
+  gainPercent: number | null;
+  /** Money put in from the Gold page (counted under gold). */
+  goldPageInvested: number;
+  goldPageValue: number;
+  /** Planned amount not yet put in. */
+  toBuy: number;
+  /** Put in beyond the plan, summed over types (e.g. money parked in a money market fund while waiting for bonds). */
+  overPlan: number;
+}
+
+/**
+ * Totals per instrument for the holdings, plus gold logged on the Gold page (cost; value at the buyback price when
+ * set, else the cost). Compared with the plan: planned rupiah, still to buy, and actual vs target share.
+ */
+export const summarizeHoldings = (
+  holdings: Holding[],
+  plan: InvestPlanInputs,
+  gold: { purchases: GoldPurchase[]; buybackPrice: number } = { purchases: [], buybackPrice: 0 },
+): HoldingsSummary => {
+  const allocation = allocationOf(plan);
+  const planned = splitAmount(plan.amount, allocation);
+  const goldSummary = summarizeGold(gold.purchases, gold.buybackPrice);
+  const goldPageInvested = goldSummary.totalCost;
+  const goldPageValue = goldSummary.value ?? goldSummary.totalCost;
+  const invested = Object.fromEntries(INSTRUMENT_IDS.map((id) => [id, 0])) as Allocation;
+  const value = { ...invested };
+  holdings.forEach((holding) => {
+    invested[holding.instrument] += holding.amount;
+    value[holding.instrument] += holdingValue(holding);
+  });
+  invested.gold += goldPageInvested;
+  value.gold += goldPageValue;
+  const totalValue = sumBy(INSTRUMENT_IDS, (id) => value[id]);
+  const totalInvested = sumBy(INSTRUMENT_IDS, (id) => invested[id]);
+  const rows = INSTRUMENT_IDS.map((id) => ({
+    instrument: id,
+    planned: planned[id],
+    invested: invested[id],
+    toBuy: Math.max(0, planned[id] - invested[id]),
+    value: value[id],
+    actualPercent: totalValue > 0 ? (value[id] / totalValue) * 100 : 0,
+    targetPercent: allocation[id],
+  }));
+  return {
+    rows,
+    invested: totalInvested,
+    value: totalValue,
+    gain: totalValue - totalInvested,
+    gainPercent: totalInvested > 0 ? ((totalValue - totalInvested) / totalInvested) * 100 : null,
+    goldPageInvested,
+    goldPageValue,
+    toBuy: sumBy(rows, (row) => row.toBuy),
+    overPlan: sumBy(rows, (row) => Math.max(0, row.invested - row.planned)),
+  };
+};
+
+/** A share this many percentage points away from its target is worth rebalancing. */
+export const REBALANCE_GAP = 5;
+
+export interface HoldingDraft {
+  date: string;
+  instrument: InstrumentId;
+  product: string;
+  amount: number | '';
+  currentValue: number | '';
+}
+
+export const validateHolding = (draft: HoldingDraft, today: string): Partial<Record<keyof HoldingDraft, string>> => {
+  const errors: Partial<Record<keyof HoldingDraft, string>> = {};
+  if (!isDateKey(draft.date)) errors.date = 'Pick a date';
+  else if (draft.date > today) errors.date = 'Date cannot be in the future';
+  if (!INSTRUMENT_IDS.includes(draft.instrument)) errors.instrument = 'Pick a type';
+  if (!draft.product.trim()) errors.product = 'Enter the product name';
+  if (draft.amount === '' || draft.amount <= 0) errors.amount = 'Enter the money put in';
+  else if (draft.amount > LIMITS.money.max) errors.amount = `Enter up to Rp ${LIMITS.money.max.toLocaleString('id-ID')}`;
+  if (draft.currentValue !== '' && (draft.currentValue < 0 || draft.currentValue > LIMITS.money.max)) errors.currentValue = 'Enter 0 or more (0 = not known yet)';
+  return errors;
+};
+
+/** Stored holding → valid holding, or null when it cannot be used. */
+export const normalizeHolding = (raw: unknown): Holding | null => {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.id !== 'string' || !isDateKey(r.date) || !INSTRUMENT_IDS.includes(r.instrument as InstrumentId)) return null;
+  if (!isInRange(r.amount, { min: 1, max: LIMITS.money.max })) return null;
+  return {
+    id: r.id,
+    date: r.date,
+    instrument: r.instrument as InstrumentId,
+    product: typeof r.product === 'string' ? r.product : '',
+    app: typeof r.app === 'string' ? r.app : '',
+    amount: r.amount,
+    currentValue: isInRange(r.currentValue, LIMITS.money) ? r.currentValue : 0,
+    valueDate: isDateKey(r.valueDate) ? r.valueDate : '',
+    note: typeof r.note === 'string' && r.note ? r.note : undefined,
   };
 };

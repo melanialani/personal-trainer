@@ -12,6 +12,7 @@ import { PageHeader } from '../../shared/components/PageHeader';
 import { ResultSummary } from '../../shared/components/ResultSummary';
 import { CareGuideCard } from '../medicine/CareGuideCard';
 import { FinanceDisclaimer } from './FinanceDisclaimer';
+import { WhyCard } from './WhyCard';
 
 export const FinanceGuidePage = () => {
   const [query, setQuery] = useUrlParam('q');
@@ -35,6 +36,7 @@ export const FinanceGuidePage = () => {
         description="Cash at home, emergency fund, where to keep savings, gold (online or physical), the Indonesian outlook and spotting scams."
       />
       <FinanceDisclaimer />
+      <WhyCard page="guide" className="mb-4" />
 
       <SearchInput
         className="mb-3"

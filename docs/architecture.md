@@ -26,7 +26,7 @@
 | `/rosary` | `features/rosary` | Rosary: today's mysteries by weekday, how to pray, painting + Bible link per mystery |
 | `/finance` | `features/finance` | Savings simulator: income × savings % with return, raise, inflation and years → balance, today's money, growth; chart; "if you save 10–50%" table; year by year; 50/30/20 budget; emergency-fund link |
 | `/finance/emergency` | `features/finance` | Emergency fund: recommended months (3 / 6 / 12) or custom, target, progress, months to full, where to keep it (cash at home / bank / money market) |
-| `/finance/invest` | `features/finance` | Invest (tabs `?tab=`): My plan (sum + top-up split by Conservative / Moderate / Aggressive / own split, three scenarios `?scenario=`, all profiles compared), Past 10 years (Rp 10 juta in gold / IHSG / deposit / USD / cash, yearly table, lessons, 2027–2036 outlook), Instruments, Apps, How to start |
+| `/finance/invest` | `features/finance` | Invest (tabs `?tab=`): My plan (sum + top-up split by Conservative / Moderate / Aggressive / own split, three scenarios `?scenario=`, all profiles compared, split of all profiles, steps per part), My investments (holdings vs plan), Past 10 years (Rp 10 juta in gold / IHSG / deposit / USD / cash, yearly table, lessons, 2027–2036 outlook), Instruments, Apps, How to start |
 | `/finance/gold` | `features/finance` | Gold purchases (digital / physical) with total grams, average price, value at a hand-entered buyback price, gain/loss |
 | `/finance/guide` | `features/finance` | Finance guides from `data/financeGuides.ts` (Indonesia outlook, cash at home, emergency fund, savings rate, where to save, gold, digital vs physical gold, scams, plus the investing articles) with topic chips and search |
 | `/bmi` | `features/bmi` | Stand-alone BMI calculator (no profile needed): adult Asia-Pacific + WHO class, healthy weight range; child mode uses WHO BMI-for-age (`lib/growth.ts`) |
@@ -133,7 +133,11 @@ plus the user's excluded keywords.
   where the mic button hides) used by `shared/components/DictationTextArea.tsx`. No audio is stored.
 
 ## Finance
-- Data: `AppData.finance` (`simulator`, `emergency` and `invest` inputs, `goldPurchases`, `goldBuybackPrice`, `goldPriceDate`).
+- Data: `AppData.finance` (`simulator`, `emergency` and `invest` inputs, `holdings`, `goldPurchases`, `goldBuybackPrice`, `goldPriceDate`).
+- Holdings (Invest → My investments): `summarizeHoldings` / `validateHolding` / `normalizeHolding` in `lib/investing.ts`;
+  gold from the Gold page is counted under gold. `entryPlan` gives each part's way in (now / monthly / wait for SBN)
+  from `INSTRUMENTS[].entry`.
+- "Why we suggest this" (`features/finance/WhyCard.tsx`) on every Finance page, text in `data/financeReasons.ts`.
 - Investment planner: math and validation in `lib/investing.ts` (each instrument's part grows at its scenario return,
   compounded monthly, top-ups at month end, no rebalancing; the custom split must total 100%). Instruments, scenario
   returns, risk profiles and the 10-year history in `data/investing.ts`; apps in `data/investApps.ts`; articles in

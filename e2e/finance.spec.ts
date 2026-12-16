@@ -432,13 +432,196 @@ test.describe('Finance · Invest', () => {
   });
 });
 
+const CONSERVATIVE = { amount: 50_000_000, monthlyTopUp: 0, years: 10, inflationPercent: 3, profile: 'conservative', custom: { moneyMarket: 15, bonds: 35, gold: 15, indexFund: 30, stocks: 5 } };
+const HOLDINGS = [
+  { id: 'h1', date: '2026-11-02', instrument: 'moneyMarket', product: 'RD Pasar Uang A', app: 'Bareksa', amount: 15_000_000, currentValue: 0, valueDate: '' },
+  { id: 'h2', date: '2026-11-03', instrument: 'bonds', product: 'ORI029', app: 'Bareksa', amount: 25_000_000, currentValue: 0, valueDate: '' },
+  { id: 'h3', date: '2026-11-20', instrument: 'indexFund', product: 'RD Indeks LQ45', app: 'Bibit', amount: 5_000_000, currentValue: 2_000_000, valueDate: '2026-12-01', note: 'Cicilan 1 dari 6' },
+];
+
+test.describe('Finance · Invest · My investments', () => {
+  test('empty at first; adding checks the fields; cancel adds nothing; a purchase updates the plan and survives reload', async ({ page, errors }) => {
+    await go(page, '/finance/invest?tab=holdings');
+    await expect(page.getByText('No investments yet')).toBeVisible();
+    await expect(tile(page, 'Still to buy')).toContainText('Rp 50.000.000');
+
+    await page.getByRole('button', { name: 'Add investment' }).click();
+    let modal = dialog(page, 'Add investment');
+    await modal.getByLabel('Product').fill('RD Pasar Uang A');
+    await modal.getByRole('button', { name: 'Cancel' }).click();
+    await expect(modal).toBeHidden();
+    expect((await stored(page))?.finance?.holdings ?? []).toEqual([]);
+
+    await page.getByRole('button', { name: 'Add investment' }).click();
+    modal = dialog(page, 'Add investment');
+    const save = modal.getByRole('button', { name: 'Save' });
+    await expect(save).toBeDisabled();
+    await modal.getByLabel('Product').fill('   ');
+    await modal.getByLabel('Money put in').fill('0');
+    await expect(modal.getByText('Enter the product name')).toBeVisible();
+    await expect(modal.getByText('Enter the money put in')).toBeVisible();
+    await expect(save).toBeDisabled();
+    await modal.getByLabel('Product').fill('RD Pasar Uang A');
+    await modal.getByLabel('Money put in').fill('7500000');
+    await expect(modal.getByLabel('Money put in')).toHaveValue('7.500.000');
+    await modal.getByLabel('Date bought').fill(addDays(todayKey(), 1));
+    await expect(modal.getByText('Date cannot be in the future')).toBeVisible();
+    await expect(save).toBeDisabled();
+    await modal.getByLabel('Date bought').fill(todayKey());
+    await modal.getByLabel('Worth now').fill('7600000');
+    await modal.getByLabel('Value checked on').fill(addDays(todayKey(), 1));
+    await expect(modal.getByText('Pick a date, not in the future')).toBeVisible();
+    await expect(save).toBeDisabled();
+    await modal.getByLabel('Value checked on').fill(todayKey());
+    await modal.getByLabel('App').fill('Bareksa');
+    await save.click();
+    await expect(toast(page, 'Investment added')).toBeVisible();
+
+    // Moderate plan: money market 15% of Rp 50 juta = Rp 7,5 juta, now fully bought.
+    const plan = card(page, 'Plan vs what you hold');
+    const moneyMarket = plan.locator('tbody tr').filter({ hasText: 'Money market' });
+    await expect(moneyMarket).toContainText('Rp 7.500.000');
+    await expect(moneyMarket.locator('td').nth(3)).toHaveText('—');
+    await expect(tile(page, 'Put in')).toContainText('Rp 7.500.000');
+    await expect(tile(page, 'Worth now')).toContainText('Rp 7.600.000');
+    await expect(tile(page, 'Gain / loss')).toContainText('+Rp 100.000');
+    await expect(tile(page, 'Still to buy')).toContainText('Rp 42.500.000');
+    await expect(page.getByTestId('over-plan')).toHaveCount(0);
+    await waitForSave(page, (data) => data?.finance?.holdings?.length === 1);
+    expect((await stored(page)).finance.holdings[0]).toMatchObject({
+      date: todayKey(),
+      instrument: 'moneyMarket',
+      product: 'RD Pasar Uang A',
+      app: 'Bareksa',
+      amount: 7_500_000,
+      currentValue: 7_600_000,
+      valueDate: todayKey(),
+    });
+
+    await page.reload();
+    await expect(card(page, 'Purchases').locator('tbody tr')).toHaveCount(1);
+    await expect(card(page, 'Purchases')).toContainText('RD Pasar Uang A');
+
+    // Parking bond money in the money market fund: shown as more than planned, not hidden.
+    await card(page, 'Purchases').getByRole('button', { name: 'Edit investment RD Pasar Uang A' }).click();
+    const edit = dialog(page, 'Edit investment');
+    await edit.getByLabel('Money put in').fill('40000000');
+    await edit.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByTestId('over-plan')).toContainText('Rp 32.500.000 is more than planned in Money market');
+    expect(errors).toEqual([]);
+  });
+
+  test('with Gold-page gold: totals, an "Under" share, edit keeps the id, delete only after confirming', async ({ page, errors }) => {
+    await seed(page, { finance: { invest: CONSERVATIVE, holdings: HOLDINGS, goldPurchases: GOLD, goldBuybackPrice: 2_100_000, goldPriceDate: '2026-12-01' } });
+    await go(page, '/finance/invest?tab=holdings');
+    // 15 + 25 + 5 juta here + 6,6 juta of gold on the Gold page; worth 15 + 25 + 2 + 6,3 (3 g × 2,1 juta).
+    await expect(tile(page, 'Put in')).toContainText('Rp 51.600.000');
+    await expect(tile(page, 'Worth now')).toContainText('Rp 48.300.000');
+    await expect(tile(page, 'Gain / loss')).toContainText('−Rp 3.300.000');
+    await expect(tile(page, 'Still to buy')).toContainText('The whole plan is in');
+    await expect(page.getByText('Below what you put in')).toBeVisible();
+    await expect(page.getByTestId('over-plan')).toHaveCount(0);
+    const plan = card(page, 'Plan vs what you hold');
+    await expect(plan).toContainText('Gold includes Rp 6.600.000 from the Gold page');
+    // Index fund: 2 of 48,3 juta ≈ 4% vs 10% target → more than 5 points under.
+    await expect(plan.locator('tbody tr').filter({ hasText: 'Index fund' })).toContainText('Under');
+    await expect(plan.getByText('Over', { exact: true })).toHaveCount(0);
+    await expect(card(page, 'Purchases').locator('tbody tr')).toHaveCount(3);
+
+    const indexRow = card(page, 'Purchases').locator('tbody tr').filter({ hasText: 'RD Indeks LQ45' });
+    await indexRow.getByRole('button', { name: 'Edit investment RD Indeks LQ45' }).click();
+    const edit = dialog(page, 'Edit investment');
+    await expect(edit.getByLabel('Money put in')).toHaveValue('5.000.000');
+    await expect(edit.getByLabel('Worth now')).toHaveValue('2.000.000');
+    await edit.getByLabel('Worth now').fill('5000000');
+    await edit.getByRole('button', { name: 'Save' }).click();
+    await expect(toast(page, 'Investment updated')).toBeVisible();
+    await expect(plan.getByText('Under', { exact: true })).toHaveCount(0);
+    await waitForSave(page, (data) => data?.finance?.holdings?.find((h: { id: string }) => h.id === 'h3')?.currentValue === 5_000_000);
+
+    const bondRow = card(page, 'Purchases').locator('tbody tr').filter({ hasText: 'ORI029' });
+    await bondRow.getByRole('button', { name: 'Delete investment ORI029' }).click();
+    await answerConfirm(page, 'Delete item?', 'Cancel');
+    await expect(card(page, 'Purchases').locator('tbody tr')).toHaveCount(3);
+    await bondRow.getByRole('button', { name: 'Delete investment ORI029' }).click();
+    await answerConfirm(page, 'Delete item?', 'Delete');
+    await expect(card(page, 'Purchases').locator('tbody tr')).toHaveCount(2);
+    await expect(plan.locator('tbody tr').filter({ hasText: 'Bonds' })).toContainText('Rp 25.000.000');
+    await waitForSave(page, (data) => data?.finance?.holdings?.length === 2 && data.finance.goldPurchases.length === 2);
+    expect(errors).toEqual([]);
+  });
+
+  test('plan tab: all profiles in rupiah, steps for the split, and a link to record purchases', async ({ page, errors }) => {
+    await go(page, '/finance/invest');
+    const split = card(page, 'Split of all three profiles');
+    const moneyMarket = split.locator('tbody tr').filter({ hasText: 'Money market' });
+    await expect(moneyMarket).toContainText('30%');
+    await expect(moneyMarket).toContainText('Rp 15.000.000');
+    await expect(moneyMarket).toContainText('Rp 2.500.000');
+    await expect(split.locator('tbody tr').filter({ hasText: 'A bad year' })).toContainText('−9%');
+
+    // Moderate, Rp 50 juta: gold 15% over 10 months, index fund 30% over 6 months, bonds wait.
+    const steps = card(page, 'Steps for your split');
+    await expect(steps.locator('ol > li')).toHaveCount(5);
+    await expect(steps).toContainText('Buy now, all at once');
+    await expect(steps).toContainText('Wait for the next retail bond offer');
+    await expect(steps).toContainText('Rp 750.000 a month for 10 months');
+    await expect(steps).toContainText('Rp 2.500.000 a month for 6 months');
+
+    await page.getByRole('radio', { name: /Conservative/ }).click();
+    await expect(steps.locator('ol > li')).toHaveCount(4);
+    await expect(steps).toContainText('Rp 500.000 a month for 10 months');
+    await steps.getByRole('link', { name: 'My investments' }).click();
+    await expect(page).toHaveURL(/tab=holdings/);
+    await expect(tile(page, 'Still to buy')).toBeVisible();
+    await page.goBack();
+    await expect(card(page, 'Steps for your split')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('every Finance page explains why it suggests what it does', async ({ page, errors }) => {
+    const pages: [string, string, string][] = [
+      ['/finance', 'simulator', 'Menabung 20% dari penghasilan'],
+      ['/finance/emergency', 'emergency', '3, 6, atau 12 bulan pengeluaran'],
+      ['/finance/invest', 'investPlan', 'Persentase tiap profil'],
+      ['/finance/invest?tab=holdings', 'holdings', 'Mencatat yang sudah dibeli'],
+      ['/finance/invest?tab=history', 'history', 'Deposito sebagai perkiraan'],
+      ['/finance/invest?tab=instruments', 'instruments', 'Urutan risiko 1–5'],
+      ['/finance/invest?tab=apps', 'apps', 'Bibit untuk yang baru pertama kali'],
+      ['/finance/invest?tab=start', 'start', 'Pakai akun yang sudah ada'],
+      ['/finance/gold', 'gold', 'Nilai dihitung dengan harga buyback'],
+      ['/finance/guide', 'guide', 'Tidak menyebut produk reksa dana tertentu'],
+    ];
+    await mockWorldPrice(page, 'ok');
+    for (const [path, id, reason] of pages) {
+      await go(page, path);
+      const why = page.getByTestId(`why-${id}`);
+      await expect(why.getByText(reason)).toBeHidden();
+      await why.getByText(/Show the reasons/).click();
+      await expect(why.getByText(reason)).toBeVisible();
+    }
+    await expect(page.getByTestId('why-guide')).toContainText('Sources:');
+    expect(errors).toEqual([]);
+  });
+
+  test('guides answer the beginner plan and the unused RDN question', async ({ page, errors }) => {
+    await go(page, '/finance/invest?tab=start');
+    await expect(page.getByRole('heading', { name: 'Dari deposito ke investasi: rencana konservatif Rp50 juta' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Punya RDN tapi tidak dipakai: ada biaya atau pajak?' })).toBeVisible();
+    await go(page, '/finance/guide');
+    await page.getByLabel('Search finance guides').fill('RDN');
+    await expect(page.getByRole('heading', { name: 'Punya RDN tapi tidak dipakai: ada biaya atau pajak?' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Finance Guide
 // ---------------------------------------------------------------------------------------------------------------------
 test.describe('Finance · Guide', () => {
   test('search and topics narrow the guides; no match shows an empty state; clear resets', async ({ page, errors }) => {
     await go(page, '/finance/guide');
-    await expect(page.getByText('24 guides')).toBeVisible();
+    await expect(page.getByText('26 guides')).toBeVisible();
 
     await page.getByRole('button', { name: 'Gold', exact: true }).click();
     await expect(page.getByText('2 guides')).toBeVisible();
@@ -451,14 +634,14 @@ test.describe('Finance · Guide', () => {
 
     await page.getByLabel('Search finance guides').fill('');
     await page.getByRole('button', { name: 'Investing', exact: true }).click();
-    await expect(page.getByText('14 guides')).toBeVisible();
+    await expect(page.getByText('16 guides')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Cara membeli SBN ritel (ORI, SR, SBR, ST)' })).toBeVisible();
     await page.getByRole('button', { name: 'All topics' }).click();
 
     await page.getByLabel('Search finance guides').fill('zzzz tidak ada');
     await expect(page.getByText('No guides match')).toBeVisible();
     await page.getByRole('button', { name: 'Clear search & topic' }).click();
-    await expect(page.getByText('24 guides')).toBeVisible();
+    await expect(page.getByText('26 guides')).toBeVisible();
     expect(errors).toEqual([]);
   });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HISTORY, HISTORY_START, INSTRUMENTS, INVEST_APPS, RISK_PROFILES, SCENARIOS } from '../data/investing';
 import { APP_GUIDES, HISTORY_GUIDES, INSTRUMENT_GUIDES, START_GUIDES } from '../data/investGuides';
-import type { Allocation, InvestPlanInputs } from '../types';
+import type { Allocation, GoldPurchase, Holding, InvestPlanInputs } from '../types';
 import {
   allocationOf,
   allocationTotal,
@@ -11,15 +11,20 @@ import {
   compareProfiles,
   createDefaultInvest,
   DEFAULT_INVEST,
+  entryPlan,
   growthOfTenMillion,
   growThrough,
+  holdingValue,
   INSTRUMENT_IDS,
+  normalizeHolding,
   normalizeInvest,
   riskScore,
   scenarioChartRows,
   simulatePortfolio,
   splitAmount,
+  summarizeHoldings,
   validateCustomSplit,
+  validateHolding,
   validateInvest,
 } from './investing';
 import { createEmptyData, normalizeData } from './storage';
@@ -199,5 +204,155 @@ describe('normalizeInvest (stored data)', () => {
     expect(normalizeInvest(valid)).toEqual(valid);
     const broken = normalizeInvest({ amount: -5, years: 2.5, profile: 'yolo', inflationPercent: 'x', custom: { moneyMarket: 50, bonds: 10 } });
     expect(broken).toEqual(DEFAULT_INVEST);
+  });
+});
+
+const holding = (overrides: Partial<Holding> = {}): Holding => ({
+  id: 'h',
+  date: '2026-11-02',
+  instrument: 'moneyMarket',
+  product: 'RD Pasar Uang A',
+  app: 'Bareksa',
+  amount: 10_000_000,
+  currentValue: 0,
+  valueDate: '',
+  ...overrides,
+});
+
+describe('beginner guide figures (Rp 50 juta, conservative, 10 years)', () => {
+  // The guide "Dari deposito ke investasi" quotes these rounded figures; keep them true.
+  const juta = (value: number) => Math.round(value / 1_000_000);
+  it('conservative ends ≈ 70 / 87 / 106 juta; all in a money market fund ≈ 64 / 72 / 80 juta', () => {
+    const inputs = plan({ amount: 50_000_000, years: 10, profile: 'conservative' });
+    const conservative = SCENARIOS.map((s) => juta(simulatePortfolio(inputs, allocationOf(inputs), s.id).at(-1)!.balance));
+    expect(conservative).toEqual([70, 87, 106]);
+    const deposit = SCENARIOS.map((s) => juta(simulatePortfolio(inputs, allIn('moneyMarket'), s.id).at(-1)!.balance));
+    expect(deposit).toEqual([64, 72, 80]);
+    expect(badYearDrop(allocationOf(inputs)) * 500_000).toBe(4_500_000);
+  });
+});
+
+describe('entryPlan', () => {
+  it('conservative Rp 50 juta: money market now, bonds wait, gold and index fund monthly', () => {
+    const steps = entryPlan(50_000_000, allocationOf(plan({ profile: 'conservative' })));
+    expect(steps.map((step) => [step.instrument, step.mode, step.amount])).toEqual([
+      ['moneyMarket', 'now', 15_000_000],
+      ['bonds', 'wait', 25_000_000],
+      ['gold', 'monthly', 5_000_000],
+      ['indexFund', 'monthly', 5_000_000],
+    ]);
+    const gold = steps.find((step) => step.instrument === 'gold')!;
+    expect(gold.perMonth * gold.months).toBe(5_000_000);
+    expect(steps.find((step) => step.instrument === 'moneyMarket')!.perMonth).toBe(15_000_000);
+  });
+
+  it('leaves out parts with a 0% share and handles Rp 0', () => {
+    expect(entryPlan(50_000_000, allIn('stocks')).map((step) => step.instrument)).toEqual(['stocks']);
+    expect(entryPlan(0, allIn('stocks'))).toEqual([]);
+  });
+});
+
+describe('summarizeHoldings', () => {
+  const conservative = plan({ amount: 50_000_000, profile: 'conservative' });
+
+  it('nothing bought: everything still to buy, no gain %', () => {
+    const summary = summarizeHoldings([], conservative);
+    expect(summary.invested).toBe(0);
+    expect(summary.toBuy).toBe(50_000_000);
+    expect(summary.gainPercent).toBeNull();
+    expect(summary.rows.every((row) => row.actualPercent === 0)).toBe(true);
+  });
+
+  it('adds up per type; value falls back to the amount; shares compare with the plan', () => {
+    const summary = summarizeHoldings(
+      [
+        holding({ amount: 15_000_000, currentValue: 15_120_000, valueDate: '2026-12-01' }),
+        holding({ id: 'b', instrument: 'indexFund', amount: 1_000_000 }),
+        holding({ id: 'c', instrument: 'indexFund', amount: 1_000_000, currentValue: 880_000, valueDate: '2026-12-01' }),
+      ],
+      conservative,
+    );
+    const row = (id: string) => summary.rows.find((item) => item.instrument === id)!;
+    expect(row('moneyMarket')).toMatchObject({ planned: 15_000_000, invested: 15_000_000, toBuy: 0, value: 15_120_000, targetPercent: 30 });
+    expect(row('indexFund')).toMatchObject({ planned: 5_000_000, invested: 2_000_000, toBuy: 3_000_000, value: 1_880_000 });
+    expect(row('bonds').toBuy).toBe(25_000_000);
+    expect(summary.invested).toBe(17_000_000);
+    expect(summary.value).toBe(17_000_000);
+    expect(summary.gain).toBe(0);
+    expect(summary.toBuy).toBe(33_000_000);
+    expect(summary.overPlan).toBe(0);
+    expect(summary.rows.reduce((total, item) => total + item.actualPercent, 0)).toBeCloseTo(100);
+  });
+
+  it('buying more than planned never gives a negative "still to buy"', () => {
+    const summary = summarizeHoldings([holding({ amount: 60_000_000 })], conservative);
+    expect(summary.rows.find((item) => item.instrument === 'moneyMarket')!.toBuy).toBe(0);
+    expect(summary.overPlan).toBe(45_000_000);
+    expect(summary.rows.every((item) => item.toBuy >= 0)).toBe(true);
+  });
+
+  it('counts Gold-page purchases under gold, at the buyback price when set', () => {
+    const purchases: GoldPurchase[] = [{ id: 'g', date: '2026-10-01', grams: 2, pricePerGram: 2_500_000, kind: 'digital', provider: 'Tring!' }];
+    const withPrice = summarizeHoldings([], conservative, { purchases, buybackPrice: 2_200_000 });
+    expect(withPrice.goldPageInvested).toBe(5_000_000);
+    expect(withPrice.goldPageValue).toBe(4_400_000);
+    expect(withPrice.rows.find((item) => item.instrument === 'gold')).toMatchObject({ invested: 5_000_000, value: 4_400_000, toBuy: 0 });
+    expect(withPrice.gain).toBe(-600_000);
+    const noPrice = summarizeHoldings([], conservative, { purchases, buybackPrice: 0 });
+    expect(noPrice.goldPageValue).toBe(5_000_000);
+  });
+
+  it('holdingValue uses the entered value only when above 0', () => {
+    expect(holdingValue(holding({ currentValue: 0 }))).toBe(10_000_000);
+    expect(holdingValue(holding({ currentValue: 9_000_000 }))).toBe(9_000_000);
+  });
+});
+
+describe('validateHolding', () => {
+  const today = '2026-12-16';
+  const draft = { date: '2026-12-01', instrument: 'bonds' as const, product: 'ORI029', amount: 1_000_000 as number | '', currentValue: '' as number | '' };
+
+  it('accepts a normal purchase, with or without a current value', () => {
+    expect(validateHolding(draft, today)).toEqual({});
+    expect(validateHolding({ ...draft, currentValue: 1_010_000 }, today)).toEqual({});
+    expect(validateHolding({ ...draft, date: today }, today)).toEqual({});
+  });
+
+  it('refuses missing or broken fields', () => {
+    expect(validateHolding({ ...draft, date: '' }, today).date).toBe('Pick a date');
+    expect(validateHolding({ ...draft, date: '2026-12-17' }, today).date).toBe('Date cannot be in the future');
+    expect(validateHolding({ ...draft, product: '   ' }, today).product).toBeDefined();
+    expect(validateHolding({ ...draft, amount: '' }, today).amount).toBeDefined();
+    expect(validateHolding({ ...draft, amount: 0 }, today).amount).toBeDefined();
+    expect(validateHolding({ ...draft, amount: -5 }, today).amount).toBeDefined();
+    expect(validateHolding({ ...draft, amount: 1e15 }, today).amount).toBeDefined();
+    expect(validateHolding({ ...draft, currentValue: -1 }, today).currentValue).toBeDefined();
+    expect(validateHolding({ ...draft, instrument: 'crypto' as never }, today).instrument).toBeDefined();
+  });
+});
+
+describe('normalizeHolding (stored data)', () => {
+  it('keeps a valid holding as is', () => {
+    const valid = holding({ currentValue: 10_100_000, valueDate: '2026-12-01', note: 'Cicilan 1' });
+    expect(normalizeHolding(valid)).toEqual(valid);
+  });
+
+  it('drops holdings that cannot be used and repairs optional fields', () => {
+    expect(normalizeHolding(null)).toBeNull();
+    expect(normalizeHolding([])).toBeNull();
+    expect(normalizeHolding({ ...holding(), id: 5 })).toBeNull();
+    expect(normalizeHolding({ ...holding(), date: '2026-13-40' })).toBeNull();
+    expect(normalizeHolding({ ...holding(), instrument: 'crypto' })).toBeNull();
+    expect(normalizeHolding({ ...holding(), amount: 0 })).toBeNull();
+    expect(normalizeHolding({ ...holding(), amount: 'lots' })).toBeNull();
+    const repaired = normalizeHolding({ ...holding(), product: 7, app: null, currentValue: -3, valueDate: 'yesterday', note: '' });
+    expect(repaired).toMatchObject({ product: '', app: '', currentValue: 0, valueDate: '' });
+    expect(repaired).not.toHaveProperty('note', '');
+  });
+
+  it('storage keeps valid holdings, drops broken ones and defaults to none', () => {
+    expect(normalizeData({ finance: {} }).finance.holdings).toEqual([]);
+    expect(normalizeData({ finance: { holdings: 'x' } }).finance.holdings).toEqual([]);
+    expect(normalizeData({ finance: { holdings: [holding(), { id: 'bad' }] } }).finance.holdings).toEqual([holding()]);
   });
 });

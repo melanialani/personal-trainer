@@ -76,6 +76,10 @@ export const buildFullData = (): AppData => {
         profile: 'custom',
         custom: { moneyMarket: 20, bonds: 25, gold: 15, indexFund: 30, stocks: 10 },
       },
+      holdings: [
+        { id: 'h-1', date: '2026-11-02', instrument: 'moneyMarket', product: 'RD Pasar Uang A', app: 'Bareksa', amount: 15_000_000, currentValue: 15_120_000, valueDate: '2026-12-01' },
+        { id: 'h-2', date: '2026-11-20', instrument: 'indexFund', product: 'RD Indeks LQ45', app: 'Bibit', amount: 1_000_000, currentValue: 0, valueDate: '', note: 'Cicilan 1 dari 6' },
+      ],
       goldPurchases: [
         { id: 'g-1', date: '2026-09-01', grams: 0.5, pricePerGram: 1_950_000, kind: 'digital', provider: 'Pegadaian Digital' },
         { id: 'g-2', date: '2026-10-15', grams: 5, pricePerGram: 2_100_000, kind: 'physical', provider: 'Antam Logam Mulia', note: 'Sertifikat di lemari' },

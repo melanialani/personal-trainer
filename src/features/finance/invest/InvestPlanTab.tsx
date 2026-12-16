@@ -1,4 +1,4 @@
-import { ChartLine, Layers, PieChart, Scale, ShieldAlert, SlidersHorizontal, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import { ChartLine, Footprints, Layers, PieChart, Table2, Scale, ShieldAlert, SlidersHorizontal, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { INSTRUMENTS, INVEST_APPS, RISK_PROFILES, SCENARIOS, type ScenarioId } from '../../../data/investing';
@@ -10,6 +10,7 @@ import {
   blendedReturn,
   compareProfiles,
   draftTotal,
+  entryPlan,
   INSTRUMENT_IDS,
   type InvestNumbers,
   riskScore,
@@ -77,6 +78,7 @@ export const InvestPlanTab = () => {
   const highest = chartRows[chartRows.length - 1].optimistic;
   const yearsLabel = pluralize(saved.years, 'year');
 
+  const steps = entryPlan(saved.amount, allocation);
   const emergency = planEmergencyFund(data.finance.emergency);
   const hasNumberErrors = Object.keys(numbersForm.errors).length > 0;
 
@@ -290,6 +292,102 @@ export const InvestPlanTab = () => {
             </tbody>
           </table>
         </div>
+      </Card>
+
+      <Card
+        title="Split of all three profiles"
+        icon={<Table2 />}
+        tone="violet"
+        subtitle={`Share and rupiah for ${formatRupiah(saved.amount)}. Your profile is highlighted.`}
+        bodyClassName=""
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full whitespace-nowrap text-sm" aria-label="Split of all three profiles">
+            <thead>
+              <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-500">
+                <th className="px-4 py-2.5 text-left font-medium sm:px-5">Where</th>
+                {RISK_PROFILES.map((profile) => (
+                  <th key={profile.id} className={`px-3 py-2.5 text-right font-medium ${profile.id === saved.profile ? 'bg-brand-50 text-brand-700 dark:text-brand-300' : ''}`}>
+                    {PROFILE_LABELS[profile.id]}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {INSTRUMENTS.map((instrument) => (
+                <tr key={instrument.id}>
+                  <td className="px-4 py-2.5 sm:px-5">
+                    <span className="flex items-center gap-2 font-medium text-slate-800">
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: INSTRUMENT_COLORS[instrument.id] }} aria-hidden="true" />
+                      {instrument.short}
+                    </span>
+                  </td>
+                  {RISK_PROFILES.map((profile) => {
+                    const share = profile.allocation[instrument.id];
+                    return (
+                      <td key={profile.id} className={`px-3 py-2.5 text-right tabular-nums ${profile.id === saved.profile ? 'bg-brand-50' : ''}`}>
+                        <span className="font-semibold">{formatPercentId(share)}</span>
+                        <span className="block text-xs text-slate-500">{share > 0 ? formatRupiah((saved.amount * share) / 100) : '—'}</span>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+              <tr>
+                <td className="px-4 py-2.5 font-medium text-slate-800 sm:px-5">A bad year</td>
+                {RISK_PROFILES.map((profile) => (
+                  <td key={profile.id} className={`px-3 py-2.5 text-right tabular-nums text-rose-700 dark:text-rose-300 ${profile.id === saved.profile ? 'bg-brand-50' : ''}`}>
+                    −{formatPercentId(badYearDrop(profile.allocation))}
+                    <span className="block text-xs">{formatRupiah(-(saved.amount * badYearDrop(profile.allocation)) / 100)}</span>
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Card
+        title="Steps for your split"
+        icon={<Footprints />}
+        tone="emerald"
+        subtitle="How to put each part in. Already have Bareksa, Bibit or Ajaib? Use that account; a new app does not earn more."
+        bodyClassName=""
+      >
+        <ol className="divide-y divide-slate-100" aria-label="Steps for your split">
+          {steps.map((step, index) => {
+            const instrument = INSTRUMENTS.find((item) => item.id === step.instrument)!;
+            const when =
+              step.mode === 'now'
+                ? 'Buy now, all at once'
+                : step.mode === 'wait'
+                  ? 'Wait for the next retail bond offer; park it in a money market fund meanwhile'
+                  : `${formatRupiah(step.perMonth)} a month for ${pluralize(step.months, 'month')}`;
+            return (
+              <li key={step.instrument} className="px-4 py-3 sm:px-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                  <span className="flex items-center gap-2 font-semibold text-slate-900">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs text-slate-700">{index + 1}</span>
+                    {instrument.short} · {formatRupiah(step.amount)}
+                  </span>
+                  <span className="text-sm font-medium text-emerald-700 dark:text-emerald-300">{when}</span>
+                </div>
+                <p className="mt-1 text-sm text-slate-700">{instrument.entry.how}</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  <strong className="font-semibold text-slate-600">Why:</strong> {instrument.entry.why}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">Apps (examples): {instrument.apps.map(appName).join(', ')}</p>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="border-t border-slate-100 px-4 py-3 text-xs text-slate-500 sm:px-5">
+          Bought something? Record it in{' '}
+          <Link to="?tab=holdings" className="font-semibold text-brand-700 hover:underline dark:text-brand-300">
+            My investments
+          </Link>{' '}
+          to see what is still to buy.
+        </p>
       </Card>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">

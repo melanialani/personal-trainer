@@ -3,6 +3,23 @@
 Versions follow `MAJOR.MINOR.PATCH` (package.json `version`, shown in Data & Settings and in backup files).
 Each release has a test report in `docs/test-reports/v<version>/`.
 
+## 1.7.0 — 2026-12-16
+### Finance
+- **Invest → My investments** (new tab): record each investment actually bought (date, type, product, app, money put
+  in, optional value now with its date, note); add / edit / delete (delete asks first). Tiles for put in, worth now,
+  gain / loss and still to buy; **Plan vs what you hold** per type (plan, put in, still to buy, worth now, share now vs
+  target, "Over" / "Under" once the whole plan is in and a share is more than 5 points off). Gold logged on the Gold
+  page is counted under gold (at the buyback price when set).
+- **My plan**: **Split of all three profiles** (share and rupiah for your amount, your profile highlighted, bad year)
+  and **Steps for your split** (per part: amount, buy now / monthly over N months / wait for the next retail bond
+  offer, how, why, example apps; use an account you already have).
+- **Why we suggest this** on every Finance page (Savings Simulator, Emergency Fund, each Invest tab, Gold, Guide): the
+  basis for each default and suggestion, e.g. why Bibit is named first and why an existing Bareksa account is enough.
+- New guides: "Dari deposito ke investasi: rencana konservatif Rp50 juta" (profile table, plan, 10-year estimate vs
+  deposits only, steps) and "Punya RDN tapi tidak dipakai: ada biaya atau pajak?"; the apps overview explains Bibit vs
+  Bareksa.
+- Data: `finance.holdings` (default empty; broken entries are dropped on load); older data and backups keep working.
+
 ## 1.6.0 — 2026-12-16
 ### Finance
 - **Invest** (new page, Finance → Invest) for a sum such as Rp 50 juta that can be split:
