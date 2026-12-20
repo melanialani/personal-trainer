@@ -28,6 +28,7 @@ import type {
 } from '../types';
 import { isDateKey, todayKey } from './date';
 import { createDefaultFinance, DEFAULT_EMERGENCY, DEFAULT_SIMULATOR, isInRange, LIMITS } from './finance';
+import { createDefaultHome, normalizeHome } from './electricity';
 import { normalizeHolding, normalizeInvest } from './investing';
 
 // The backup app id keeps the old "fitplan" name so existing backups keep working.
@@ -64,6 +65,7 @@ export const createEmptyData = (): AppData => ({
   journal: [],
   journalPrefs: { hiddenPrompts: [] },
   finance: createDefaultFinance(),
+  home: createDefaultHome(),
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -328,6 +330,7 @@ export const normalizeData = (raw: unknown): AppData => {
     journal: normalizeJournal(raw.journal),
     journalPrefs: normalizeJournalPrefs(raw.journalPrefs),
     finance: normalizeFinance(raw.finance),
+    home: normalizeHome(raw.home),
   };
 };
 
@@ -346,7 +349,8 @@ export const hasUserData = (data: AppData): boolean =>
   data.periods.length > 0 ||
   data.journal.length > 0 ||
   data.finance.goldPurchases.length > 0 ||
-  data.finance.holdings.length > 0;
+  data.finance.holdings.length > 0 ||
+  data.home.appliances.length > 0;
 
 /** Size of the data as stored (UTF-8 bytes of its JSON). */
 export const dataSizeBytes = (data: AppData): number => new Blob([JSON.stringify(data)]).size;

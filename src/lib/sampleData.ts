@@ -2,6 +2,7 @@ import type { AppData, FoodLogEntry, Profile, WeightEntry, WorkoutLogEntry } fro
 import { calcDailyTargets, kcalFromMet } from './calc';
 import { addDays, todayKey, weekdayIndex } from './date';
 import { createFoodLogEntry, findFood } from './foods';
+import { createDefaultHome, createExampleAppliance } from './electricity';
 import { createDefaultFinance, DEFAULT_EMERGENCY, DEFAULT_SIMULATOR } from './finance';
 import { createId } from './id';
 import { roundTo1 } from './math';
@@ -106,6 +107,13 @@ export const buildSampleData = (): AppData => {
       ],
       goldBuybackPrice: 2_410_000,
       goldPriceDate: today,
+    },
+    home: {
+      ...createDefaultHome(),
+      appliances: [
+        createExampleAppliance(createId()),
+        { id: createId(), name: 'Air conditioner 1/2 PK', watts: 400, usageMode: 'minutes', minutesPerDay: 480, measuredKwh: 0, measuredDays: 0, minutesPerUse: 0, plugAmps: 0 },
+      ],
     },
   };
 };

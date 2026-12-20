@@ -19,6 +19,7 @@ import {
   Flower2,
   HandHeart,
   HeartPulse,
+  House,
   LayoutDashboard,
   NotebookPen,
   Pill,
@@ -34,6 +35,7 @@ import {
   Timer,
   TrendingUp,
   UtensilsCrossed,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -45,7 +47,7 @@ export interface NavItem {
 }
 
 /** Also the `data-accent` value: each module has its own color (index.css). */
-export type NavGroupId = 'fitness' | 'food' | 'health' | 'journal' | 'parenting' | 'spiritual' | 'finance';
+export type NavGroupId = 'fitness' | 'food' | 'health' | 'journal' | 'parenting' | 'spiritual' | 'finance' | 'home';
 
 export interface NavGroup {
   id: NavGroupId;
@@ -151,6 +153,14 @@ export const NAV_GROUPS: NavGroup[] = [
       { path: '/finance/gold', label: 'Gold', shortLabel: 'Gold', icon: Coins },
       { path: '/finance/guide', label: 'Finance Guide', shortLabel: 'Guide', icon: Lightbulb },
     ],
+  },
+  {
+    id: 'home',
+    label: 'Home',
+    shortLabel: 'Home',
+    description: 'Electricity cost per appliance and plug safety',
+    icon: House,
+    items: [{ path: '/home/electricity', label: 'Electricity', shortLabel: 'Electricity', icon: Zap }],
   },
 ];
 

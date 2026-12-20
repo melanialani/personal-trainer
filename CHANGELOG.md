@@ -3,6 +3,23 @@
 Versions follow `MAJOR.MINOR.PATCH` (package.json `version`, shown in Data & Settings and in backup files).
 Each release has a test report in `docs/test-reports/v<version>/`.
 
+## 1.8.0 — 2026-12-20
+### Home (new module)
+- **Electricity** (Home → Electricity): what each appliance costs per day, month and year at your PLN tariff.
+  - Enter use as **minutes a day** or as **kWh measured** by a smart plug over a number of days; optional minutes of
+    one use (e.g. one shower) shows the cost per use. Add / edit / delete (delete asks first); totals for all
+    appliances.
+  - **PLN tariff**: power groups with the Oct–Dec 2026 rates (450 VA Rp 415 … 3.500 VA+ Rp 1.699,53; 1.300–2.200 VA
+    Rp 1.444,70 by default) or your own rate per kWh. Tax (PPJ) not included; the page says so.
+  - **Plug check**: amps = watts ÷ 220 V against the smart plug / extension rating: OK up to 80%, "near its limit" up
+    to 100%, "overloaded" above.
+  - **Low-reading hint** when a measured appliance runs under a minute a day (hardly used, or the plug misses it).
+  - **Add example**: Electrolux EWE241MX instant water heater (2.400 W) on a 16 A smart plug, 57,15 kWh over 352
+    days → about Rp 235 a day, Rp 7.134 a month, Rp 578 per 10-minute shower.
+- Form refuses empty or out-of-range values and more kWh than the appliance could use running non-stop.
+- Data: `home` (default: 1.300–2.200 VA, no appliances; broken entries dropped on load); older data and backups keep
+  working.
+
 ## 1.7.0 — 2026-12-16
 ### Finance
 - **Invest → My investments** (new tab): record each investment actually bought (date, type, product, app, money put

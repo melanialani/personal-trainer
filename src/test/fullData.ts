@@ -87,5 +87,24 @@ export const buildFullData = (): AppData => {
       goldBuybackPrice: 2_050_000,
       goldPriceDate: '2026-11-30',
     },
+    home: {
+      tariffId: 'custom',
+      customTariff: 1520.5,
+      appliances: [
+        {
+          id: 'a-1',
+          name: 'Water heater',
+          watts: 2400,
+          usageMode: 'measured',
+          minutesPerDay: 0,
+          measuredKwh: 57.15,
+          measuredDays: 352,
+          minutesPerUse: 10,
+          plugAmps: 16,
+          note: 'Smart plug',
+        },
+        { id: 'a-2', name: 'Rice cooker', watts: 350, usageMode: 'minutes', minutesPerDay: 90, measuredKwh: 0, measuredDays: 0, minutesPerUse: 0, plugAmps: 0 },
+      ],
+    },
   };
 };

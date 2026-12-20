@@ -28,6 +28,7 @@ export const ROUTES = [
   '/finance/invest',
   '/finance/gold',
   '/finance/guide',
+  '/home/electricity',
   '/bmi',
   '/profile',
   '/settings',

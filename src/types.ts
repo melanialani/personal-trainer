@@ -378,6 +378,39 @@ export interface FinanceState {
   goldPriceDate: string;
 }
 
+/** PLN household tariff group (Home → Electricity); 'custom' = the user's own rate per kWh. */
+export type TariffId = 'r1-450' | 'r1-900-sub' | 'r1-900' | 'r1-1300' | 'r2-3500' | 'custom';
+
+/** How an appliance's use is entered: minutes it runs a day, or kWh measured over some days (smart plug). */
+export type UsageMode = 'minutes' | 'measured';
+
+/** An electric appliance whose running cost is worked out (Home → Electricity). */
+export interface Appliance {
+  id: string;
+  name: string;
+  /** Rated power in watts (sticker on the appliance). */
+  watts: number;
+  usageMode: UsageMode;
+  /** Minutes at full power per day (usageMode 'minutes'). */
+  minutesPerDay: number;
+  /** kWh measured (usageMode 'measured'). */
+  measuredKwh: number;
+  /** Days the measured kWh covers (usageMode 'measured'). */
+  measuredDays: number;
+  /** Minutes of one use, e.g. one shower; 0 = not shown. */
+  minutesPerUse: number;
+  /** Rating of the smart plug or extension it is on, in amps; 0 = straight into the wall. */
+  plugAmps: number;
+  note?: string;
+}
+
+export interface HomeState {
+  tariffId: TariffId;
+  /** Rupiah per kWh when tariffId is 'custom'; 0 = not set. */
+  customTariff: number;
+  appliances: Appliance[];
+}
+
 export interface AppData {
   /** Schema version (`SCHEMA_VERSION` in lib/storage.ts). */
   version: number;
@@ -398,4 +431,5 @@ export interface AppData {
   journal: JournalEntry[];
   journalPrefs: JournalPrefs;
   finance: FinanceState;
+  home: HomeState;
 }

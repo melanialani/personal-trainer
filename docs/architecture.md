@@ -28,6 +28,7 @@
 | `/finance/emergency` | `features/finance` | Emergency fund: recommended months (3 / 6 / 12) or custom, target, progress, months to full, where to keep it (cash at home / bank / money market) |
 | `/finance/invest` | `features/finance` | Invest (tabs `?tab=`): My plan (sum + top-up split by Conservative / Moderate / Aggressive / own split, three scenarios `?scenario=`, all profiles compared, split of all profiles, steps per part), My investments (holdings vs plan), Past 10 years (Rp 10 juta in gold / IHSG / deposit / USD / cash, yearly table, lessons, 2027–2036 outlook), Instruments, Apps, How to start |
 | `/finance/gold` | `features/finance` | Gold purchases (digital / physical) with total grams, average price, value at a hand-entered buyback price, gain/loss |
+| `/home/electricity` | `features/home-electricity` | Electricity cost per appliance (minutes a day or kWh measured by a smart plug) at the chosen PLN tariff: per day / month / year / one use, totals, plug check (80% rule), low-reading hint, example water heater |
 | `/finance/guide` | `features/finance` | Finance guides from `data/financeGuides.ts` (Indonesia outlook, cash at home, emergency fund, savings rate, where to save, gold, digital vs physical gold, scams, plus the investing articles) with topic chips and search |
 | `/bmi` | `features/bmi` | Stand-alone BMI calculator (no profile needed): adult Asia-Pacific + WHO class, healthy weight range; child mode uses WHO BMI-for-age (`lib/growth.ts`) |
 | `/profile` | `features/profile` | Body stats, goal, diet & training preferences, live targets preview |
@@ -36,7 +37,7 @@
 ## Navigation
 - `/` is the module picker (`features/home/ModulePickerPage.tsx`): one card per module, plus "Continue where you
   left off". The Fitness dashboard lives at `/dashboard`. Unknown routes redirect to `/`.
-- `layout/navItems.ts` defines the modules (`NAV_GROUPS`): Fitness, Food & Diet, Health, Journal, Parenting, Spiritual Guide, Finance.
+- `layout/navItems.ts` defines the modules (`NAV_GROUPS`): Fitness, Food & Diet, Health, Journal, Parenting, Spiritual Guide, Finance, Home.
   The group id is also its `data-accent` color. Keep ≤ 5 pages per module (phone bottom bar).
 - Inside a module there is one menu: phone bottom bar (`BottomNav`) / desktop sidebar (`Sidebar`, current module only).
   The phone header (`MobileHeader`) is not a menu: "Modules" (back to the picker), the module name, Settings, theme.
@@ -131,6 +132,13 @@ plus the user's excluded keywords.
   adds "Permohonanku" before "Amin." (`fillNightPrayer`).
 - Voice typing: `shared/hooks/useDictation.ts` (Web Speech API, `id-ID`, needs internet; Chrome/Edge/Safari, not Firefox,
   where the mic button hides) used by `shared/components/DictationTextArea.tsx`. No audio is stored.
+
+## Home (Electricity)
+- Data: `AppData.home` (`tariffId`, `customTariff`, `appliances`); defaults and repairs in `normalizeHome`
+  (`lib/electricity.ts`). Appliances without a name, valid watts or (for measured use) days are dropped on load.
+- Tariffs, plug ratings, the 80% rule, the example appliance and tips in `data/electricity.ts`, with dated sources
+  (PLN rates Oct–Dec 2026; Electrolux EWE241MX = 2.400 W). Update the rates and `TARIFFS_AS_OF` when PLN changes them.
+- Math in `lib/electricity.ts`: kWh = W ÷ 1000 × hours, or measured kWh ÷ days; month = 365 ÷ 12 days; amps = W ÷ 220.
 
 ## Finance
 - Data: `AppData.finance` (`simulator`, `emergency` and `invest` inputs, `holdings`, `goldPurchases`, `goldBuybackPrice`, `goldPriceDate`).
