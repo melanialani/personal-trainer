@@ -11,6 +11,15 @@ export interface CareGuideSection {
   text?: string;
   table?: GuideTable;
   points?: string[];
+  /** Photos shown after the points (files in `public/`, path without the base, e.g. `guides/x.webp`). */
+  images?: GuideImage[];
+}
+
+export interface GuideImage {
+  src: string;
+  /** Describes the picture for screen readers. */
+  alt: string;
+  caption: string;
 }
 
 /** Step-by-step home-care guides on the Medicine page (diet guides reuse the shape). Content in Indonesian, like the medicine data. */

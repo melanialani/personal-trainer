@@ -326,7 +326,7 @@ const SLIMMING_RED_FLAGS = [
 
 /** Jamu slimming ingredients share most of their safety text. Doses are not on mixed-product labels. */
 const herbal = (entry: Pick<Medicine, 'id' | 'name' | 'ingredients' | 'summary' | 'howItWorks' | 'sideEffects'> & Partial<Medicine>): Medicine => ({
-  brands: ['Kapsul pelangsing herbal campuran (mis. Flamora, SULEM)'],
+  brands: ['Kapsul pelangsing herbal campuran (mis. Flamora, SULEM, SingMax)'],
   group: 'herbal',
   symptoms: ['weight-loss'],
   forms: ['capsule'],

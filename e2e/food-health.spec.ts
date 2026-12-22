@@ -1293,6 +1293,36 @@ test.describe('Diet guide', () => {
     expect(errors).toEqual([]);
   });
 
+  test('slimming capsules guide compares SULEM and SingMax with product photos', async ({ page, errors }) => {
+    await go(page, '/diet-guide');
+    const search = page.getByLabel('Search diet guides');
+    await search.fill('singmax');
+    await expect(count(page)).toHaveText('1 guide');
+    const guide = card(page, 'Kapsul pelangsing herbal (contoh: Flamora, SULEM, SingMax)');
+    await expect(guide.getByRole('heading', { name: 'SULEM vs SingMax: apa bedanya?' })).toBeVisible();
+    await expect(guide.getByRole('cell', { name: 'TR253079221 (nomor berbeda = didaftarkan sebagai produk terpisah)' })).toBeVisible();
+    await expect(guide.getByRole('cell', { name: '250 / 150 / 50 / 50 mg (kemuning paling banyak)' })).toBeVisible();
+
+    const images = guide.getByRole('img');
+    await expect(images).toHaveCount(4);
+    for (const image of await images.all()) {
+      await image.scrollIntoViewIfNeeded();
+      await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+    }
+    const link = guide.getByRole('link').filter({ has: page.getByAltText(/Botol putih Kapsul SingMax/) });
+    await expect(link).toHaveAttribute('href', '/personal-trainer/guides/slimming/singmax-product.webp');
+    await expect(link).toHaveAttribute('target', '_blank');
+
+    // A caption is searchable; a guide without photos shows none.
+    await search.fill('deskripsi toko');
+    await expect(count(page)).toHaveText('1 guide');
+    await search.fill('psyllium takaran sendok');
+    await expect(card(page, 'Psyllium: takaran sendok, gizi, dan rasa kenyang').getByRole('img')).toHaveCount(0);
+    await search.fill('singmax zzqqxx');
+    await expect(page.getByText('No guides match')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test('a guide links to the medicine detail of an ingredient', async ({ page, errors }) => {
     await go(page, '/diet-guide');
     await page.getByLabel('Search diet guides').fill('psyllium');

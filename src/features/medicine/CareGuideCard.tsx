@@ -1,5 +1,5 @@
 import { ClipboardList, ShieldAlert, TriangleAlert } from 'lucide-react';
-import type { CareGuide, GuideTable } from '../../data/careGuides';
+import type { CareGuide, GuideImage, GuideTable } from '../../data/careGuides';
 import { MEDICINES, type Medicine } from '../../data/medicines';
 import { Card } from '../../shared/components/Card';
 import { Chip } from '../../shared/components/Chip';
@@ -41,6 +41,23 @@ const GuideTableView = ({ table }: { table: GuideTable }) => (
   </div>
 );
 
+/** Thumbnails that open the full picture in a new tab. */
+const GuideImages = ({ images }: { images: GuideImage[] }) => (
+  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    {images.map((image) => {
+      const src = `${import.meta.env.BASE_URL}${image.src}`;
+      return (
+        <figure key={image.src} className="space-y-1">
+          <a href={src} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border border-slate-200">
+            <img src={src} alt={image.alt} loading="lazy" className="aspect-square w-full bg-slate-50 object-cover object-top" />
+          </a>
+          <figcaption className="text-xs text-slate-500">{image.caption}</figcaption>
+        </figure>
+      );
+    })}
+  </div>
+);
+
 export const CareGuideCard = ({ guide, tone, onOpenMedicine }: CareGuideCardProps) => {
   const medicines = MEDICINES.filter((medicine) => guide.relatedMedicineIds.includes(medicine.id));
   const disclaimer = guide.disclaimer && (
@@ -70,6 +87,7 @@ export const CareGuideCard = ({ guide, tone, onOpenMedicine }: CareGuideCardProp
                 ))}
               </ul>
             )}
+            {section.images && <GuideImages images={section.images} />}
           </section>
         ))}
         {disclaimer}

@@ -3,6 +3,15 @@
 Versions follow `MAJOR.MINOR.PATCH` (package.json `version`, shown in Data & Settings and in backup files).
 Each release has a test report in `docs/test-reports/v<version>/`.
 
+## 1.8.1 — 2026-12-22
+### Food & Diet
+- **Diet guide → Kapsul pelangsing herbal**: adds **Kapsul SingMax** (TR253079221: kemuning 250 mg, jati belanda
+  150 mg, meniran 50 mg, bangle 50 mg per 500 mg capsule) and a new section **SULEM vs SingMax: apa bedanya?** (same
+  store and maker, same four ingredients; different BPOM number, packaging, listed doses, maag/GERD warning and price).
+- Guide sections can show **photos** (tap to open full size; captions are searchable). The slimming guide shows the
+  SULEM and SingMax product photos and the seller descriptions (`public/guides/slimming/`, cached for offline use).
+- No data change.
+
 ## 1.8.0 — 2026-12-20
 ### Home (new module)
 - **Electricity** (Home → Electricity): what each appliance costs per day, month and year at your PLN tariff.

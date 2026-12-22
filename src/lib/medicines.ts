@@ -64,6 +64,7 @@ export const guideSectionText = (section: CareGuideSection): string[] => [
   section.text ?? '',
   ...(section.table ? [...section.table.columns, ...section.table.rows.flat()] : []),
   ...(section.points ?? []),
+  ...(section.images ?? []).map((image) => image.caption),
 ];
 
 /** Every word of the query must appear somewhere (name, brand, ingredient, symptom words, summary). */

@@ -17,6 +17,9 @@ import type { CareGuide } from './careGuides';
  *   (synephrine limits, with caffeine). BPOM: TR registration = traditional medicine; repeated warnings about slimming
  *   jamu adulterated with sibutramine.
  * - Menstrual cycle: ACOG Committee Opinion 651; FIGO 2018 (see data/cycle.ts).
+ * - SULEM Susut Lemak and Kapsul SingMax: seller listings and product photos (Makkata Official Store, Shopee), read
+ *   2026-12-22; photos in public/guides/slimming/. Prices are the listed voucher prices that day. BPOM numbers are
+ *   as printed by the seller — not checked against cekbpom.pom.go.id.
  */
 
 export const DIET_GUIDES: CareGuide[] = [
@@ -410,7 +413,7 @@ export const DIET_GUIDES: CareGuide[] = [
   },
   {
     id: 'slimming-capsules',
-    title: 'Kapsul pelangsing herbal (contoh: Flamora, SULEM)',
+    title: 'Kapsul pelangsing herbal (contoh: Flamora, SULEM, SingMax)',
     summary: 'Arti izin BPOM "TR", komposisi per bahan, klaim yang salah, dan mana yang aman jangka panjang.',
     symptoms: [],
     sections: [
@@ -427,10 +430,48 @@ export const DIET_GUIDES: CareGuide[] = [
           columns: ['Produk', 'Komposisi (label)', 'Aturan pakai (label)'],
           rows: [
             ['Flamora Slimming Capsule (TR203365991)', 'Buah jeruk pahit, daun murbei, daun jati belanda, teh hijau, rimpang jahe', '3x sehari 2 kapsul, minum 2 gelas air; penderita maag 5 menit setelah makan'],
-            ['SULEM Susut Lemak (TR253051221)', 'Ekstrak daun kemuning, daun jati belanda, meniran, rimpang bangle', '60 kapsul/botol'],
+            ['SULEM Susut Lemak (TR253051221)', 'Ekstrak daun kemuning, daun jati belanda, meniran, rimpang bangle', '60 kapsul/botol @ 500 mg'],
+            [
+              'Kapsul SingMax (TR253079221)',
+              'Per kapsul 500 mg: ekstrak daun kemuning 250 mg, daun jati belanda 150 mg, herba meniran 50 mg, rimpang bangle 50 mg',
+              '60 kapsul/botol',
+            ],
           ],
         },
-        points: ['Dosis per bahan tidak dicantumkan, jadi keamanannya tidak bisa dinilai pasti. Detail tiap bahan: buka chip bahan di bawah.'],
+        points: [
+          'Flamora dan SULEM tidak mencantumkan dosis per bahan, jadi keamanannya tidak bisa dinilai pasti. SingMax mencantumkan mg per bahan. Detail tiap bahan: buka chip bahan di bawah.',
+        ],
+      },
+      {
+        heading: 'SULEM vs SingMax: apa bedanya?',
+        text: 'Keduanya dijual toko yang sama (Makkata Official Store) dan dibuat produsen yang sama (CV Arbain Jaya Mandiri, Surakarta).',
+        table: {
+          columns: ['Hal', 'SULEM Susut Lemak', 'Kapsul SingMax'],
+          rows: [
+            ['Izin BPOM', 'TR253051221', 'TR253079221 (nomor berbeda = didaftarkan sebagai produk terpisah)'],
+            ['Bahan', 'Kemuning, jati belanda, meniran, bangle', 'Sama persis: kemuning, jati belanda, meniran, bangle'],
+            ['Takaran per bahan', 'Tidak dicantumkan', '250 / 150 / 50 / 50 mg (kemuning paling banyak)'],
+            ['Kemasan', 'Botol ungu, tulisan timbul "MAKKATA"', 'Botol putih, label pink'],
+            ['Peringatan di deskripsi', 'Tidak ada; malah diklaim "aman untuk remaja hingga manula"', 'Dilarang untuk asam lambung tinggi, maag akut/kronis, GERD'],
+            ['Harga (voucher, 22 Des 2026)', '± Rp 48.207', '± Rp 33.290'],
+          ],
+        },
+        points: [
+          'Kesimpulan: isinya praktis sama — beda merek, kemasan, nomor izin, dan harga. Tidak ada bahan yang membuat salah satunya lebih ampuh.',
+          'Rasio bahan SULEM tidak diketahui, jadi tidak bisa dipastikan identik dengan SingMax.',
+          'Peringatan maag/GERD berlaku untuk keduanya: bahannya sama (bangle bisa mengiritasi lambung).',
+          'Cek kedua nomor izin di cekbpom.pom.go.id: nama produk dan produsen harus sama dengan kemasan.',
+        ],
+        images: [
+          { src: 'guides/slimming/sulem-product.webp', alt: 'Botol ungu SULEM Susut Lemak dengan foto empat bahan herbal', caption: 'SULEM — foto produk dari toko' },
+          { src: 'guides/slimming/singmax-product.webp', alt: 'Botol putih Kapsul SingMax dengan daftar empat ekstrak', caption: 'SingMax — foto produk dari toko' },
+          { src: 'guides/slimming/sulem-listing.webp', alt: 'Tangkapan layar deskripsi SULEM: spesifikasi, manfaat, komposisi', caption: 'SULEM — deskripsi toko (22 Des 2026)' },
+          {
+            src: 'guides/slimming/singmax-listing.webp',
+            alt: 'Tangkapan layar deskripsi SingMax: peringatan maag dan GERD, spesifikasi, komposisi dengan mg',
+            caption: 'SingMax — deskripsi toko (22 Des 2026)',
+          },
+        ],
       },
       {
         heading: 'Fungsi, bukti, dan risiko tiap bahan',
@@ -466,7 +507,7 @@ export const DIET_GUIDES: CareGuide[] = [
             ['Flamora', 'Jeruk pahit (stimulan)', 'Lemah'],
             ['Flamora', 'Teh hijau (kafein)', 'Lemah dan sementara (beberapa jam)'],
             ['Flamora', 'Daun murbei', 'Tidak langsung: gula darah lebih stabil, "lapar mendadak" berkurang'],
-            ['SULEM', 'Tidak ada yang terbukti menekan lapar', '—'],
+            ['SULEM / SingMax', 'Tidak ada yang terbukti menekan lapar', '—'],
           ],
         },
         points: [
