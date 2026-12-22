@@ -225,6 +225,23 @@ input[type='number'] {
   --grad-strong-from: #0f766e;
   --grad-strong-to: #a16207;
 }
+[data-accent='home'] {
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-300: #a5b4fc;
+  --color-brand-400: #818cf8;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+  --color-brand-800: #3730a3;
+  --color-brand-ink: #4338ca;
+  --grad-from: #6366f1;
+  --grad-to: #f59e0b;
+  --grad-strong-from: #4338ca;
+  --grad-strong-to: #3730a3;
+}
+
 .dark[data-accent='fitness'],
 .dark [data-accent='fitness'] {
   --color-brand-50: #0e2d25;
@@ -274,6 +291,13 @@ input[type='number'] {
   --color-brand-100: #0f3d3a;
   --color-brand-200: #145652;
   --color-brand-ink: #2dd4bf;
+}
+.dark[data-accent='home'],
+.dark [data-accent='home'] {
+  --color-brand-50: #1e1b4b;
+  --color-brand-100: #272463;
+  --color-brand-200: #34307f;
+  --color-brand-ink: #a5b4fc;
 }
 
 /* Gradient fill in the current accent: icon tiles, active pills (white icons/text on top use -700 shade fallback). */

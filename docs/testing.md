@@ -29,7 +29,7 @@ The e2e web server runs Vite on port `E2E_PORT` (default 4017) with its own depe
   `ROUTES`, `go`, `loadSampleData`, `readStoredData`, `waitForSave`.
 - `e2e/smoke.spec.ts`: every route renders (empty data; sample data in dark theme).
 - `e2e/backup.spec.ts`, `e2e/navigation.spec.ts` (module picker, Back button, scroll), `e2e/journal.spec.ts`,
-  `e2e/fitness.spec.ts`, `e2e/food-health.spec.ts`, `e2e/parenting-spiritual.spec.ts` (+ `helpers-*.ts`).
+  `e2e/fitness.spec.ts`, `e2e/food-health.spec.ts`, `e2e/finance.spec.ts`, `e2e/home.spec.ts`, `e2e/parenting-spiritual.spec.ts` (+ `helpers-*.ts`).
 - Voice typing is tested with a fake `webkitSpeechRecognition` (`addInitScript`); a real microphone is not.
 - Seeding old-style data: write `fitplan:data` to localStorage **before** the app loads (`addInitScript`) or after it
   finished loading and remove `fitplan:storage`, then reload.

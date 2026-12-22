@@ -17,6 +17,7 @@ const DevelopmentPage = lazyPage(() => import('./features/parenting/DevelopmentP
 const DiaryPage = lazyPage(() => import('./features/diary/DiaryPage'), 'DiaryPage');
 const DietGuidePage = lazyPage(() => import('./features/diet/DietGuidePage'), 'DietGuidePage');
 const EmergencyFundPage = lazyPage(() => import('./features/finance/EmergencyFundPage'), 'EmergencyFundPage');
+const ElectricityPage = lazyPage(() => import('./features/home-electricity/ElectricityPage'), 'ElectricityPage');
 const FastingPage = lazyPage(() => import('./features/fasting/FastingPage'), 'FastingPage');
 const FinanceGuidePage = lazyPage(() => import('./features/finance/FinanceGuidePage'), 'FinanceGuidePage');
 const GoldPage = lazyPage(() => import('./features/finance/GoldPage'), 'GoldPage');
@@ -71,6 +72,7 @@ export const App = () => (
               <Route path="finance/gold" element={<GoldPage />} />
               <Route path="finance/invest" element={<InvestPage />} />
               <Route path="finance/guide" element={<FinanceGuidePage />} />
+              <Route path="home/electricity" element={<ElectricityPage />} />
               <Route path="bmi" element={<BmiPage />} />
               <Route path="profile" element={<ProfilePage />} />
               <Route path="settings" element={<SettingsPage />} />
