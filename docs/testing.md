@@ -1,6 +1,6 @@
 # Testing
 
-Run everything with `npm test` (unit, end-to-end, then PWA/offline tests). Run it after **every** change, before committing.
+Run everything with `npm test` (unit, end-to-end, then PWA/offline tests).
 
 | Command | What |
 | --- | --- |
@@ -19,10 +19,9 @@ The e2e web server runs Vite on port `E2E_PORT` (default 4017) with its own depe
 - Every test ends with `expect(errors).toEqual([])` (no page error, no console error; see `e2e/fixtures.ts`).
 - Check the visible result and, where it matters, the saved data with `readStoredData(page)` (works for both
   IndexedDB and localStorage) or `waitForSave(page, check)`.
-- **Backup / restore**: any new `AppData` field must survive the round trip (`src/lib/storage.test.ts` builds a full
-  data set in `src/test/fullData.ts` — add the new field there) and get a default in `normalizeData`.
-- A bug found by a test: keep the test asserting the correct behavior; if it cannot be fixed in the same change,
-  mark it `test.fail()` with a `// BUG:` note and list it in the report. Never delete or skip a test to get green.
+- **Backup / restore**: `src/lib/storage.test.ts` round-trips the full data set in `src/test/fullData.ts`.
+- A bug that cannot be fixed in the same change: keep the correct assertion, mark it `test.fail()` with a `// BUG:`
+  note and list it in the report.
 
 ## Files
 - `e2e/fixtures.ts`: `test` (error collector; the daily backup reminder is off unless `test.use({ showBackupReminder: true })`),
