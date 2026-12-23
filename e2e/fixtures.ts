@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 
 /** Every route the app serves (keep in sync with src/App.tsx). */
 export const ROUTES = [
@@ -34,12 +34,32 @@ export const ROUTES = [
   '/settings',
 ];
 
-// Hot-linked exercise photos / fonts may be blocked in the test sandbox; those are not app errors.
+/** Hosts the tests may reach: only the local Vite server. */
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * Aborts every request that leaves the local dev server (gold price, exchange rate, Open Food Facts, fonts,
+ * exercise thumbnails, …), so a run gives the same result with or without internet. A test that needs one of those
+ * answers mocks it with `page.route(...)`, which takes precedence over this context route.
+ * Contexts made with `browser.newContext()` must call this themselves.
+ */
+export const blockExternalRequests = async (context: BrowserContext) => {
+  await context.route(
+    (url) => (url.protocol === 'http:' || url.protocol === 'https:') && !LOCAL_HOSTS.has(url.hostname),
+    (route) => route.abort('blockedbyclient'),
+  );
+};
+
+// Blocked external requests (photos, fonts, APIs) log "Failed to load resource"; those are not app errors.
 const IGNORED = [/Failed to load resource/i, /ERR_(NAME_NOT_RESOLVED|INTERNET_DISCONNECTED|TUNNEL|PROXY|CONNECTION)/i, /net::/i];
 
 export const test = base.extend<{ errors: string[]; showBackupReminder: boolean }>({
   // The daily backup reminder would cover every page in tests; it is switched off unless a test asks for it.
   showBackupReminder: [false, { option: true }],
+  context: async ({ context }, use) => {
+    await blockExternalRequests(context);
+    await use(context);
+  },
   page: async ({ page, showBackupReminder }, use) => {
     if (!showBackupReminder) {
       await page.addInitScript(() => {

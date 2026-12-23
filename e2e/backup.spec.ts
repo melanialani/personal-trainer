@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import type { Browser, Page } from '@playwright/test';
-import { expect, go, loadSampleData, readStoredData, test, waitForSave } from './fixtures';
+import { blockExternalRequests, expect, go, loadSampleData, readStoredData, test, waitForSave } from './fixtures';
 
 // Each test walks through several full page loads; allow more than the default 30 s when the machine is busy.
 test.describe.configure({ timeout: 60_000 });
@@ -20,6 +20,7 @@ const restore = async (page: Page, text: string, name = 'backup.json') =>
 /** A fresh browser context whose localStorage already holds `data` the old way (before IndexedDB). */
 const legacyPage = async (browser: Browser, data: unknown): Promise<Page> => {
   const context = await browser.newContext();
+  await blockExternalRequests(context);
   const page = await context.newPage();
   await page.addInitScript((text) => {
     if (sessionStorage.getItem('seeded')) return;

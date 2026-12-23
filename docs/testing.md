@@ -1,6 +1,6 @@
 # Testing
 
-Run everything with `npm test` (unit tests, then end-to-end tests). Run it after **every** change, before committing.
+Run everything with `npm test` (unit, end-to-end, then PWA/offline tests). Run it after **every** change, before committing.
 
 | Command | What |
 | --- | --- |
@@ -27,6 +27,9 @@ The e2e web server runs Vite on port `E2E_PORT` (default 4017) with its own depe
 ## Files
 - `e2e/fixtures.ts`: `test` (error collector; the daily backup reminder is off unless `test.use({ showBackupReminder: true })`),
   `ROUTES`, `go`, `loadSampleData`, `readStoredData`, `waitForSave`.
+- **No internet in e2e tests**: the `test` fixture aborts every request to a host other than the local dev server (APIs,
+  fonts, photos), so a run gives the same result online and offline. Mock an answer with `page.route(...)` (it wins over
+  the block); a context made with `browser.newContext()` must call `blockExternalRequests(context)` itself.
 - `e2e/smoke.spec.ts`: every route renders (empty data; sample data in dark theme).
 - `e2e/backup.spec.ts`, `e2e/navigation.spec.ts` (module picker, Back button, scroll), `e2e/journal.spec.ts`,
   `e2e/fitness.spec.ts`, `e2e/food-health.spec.ts`, `e2e/finance.spec.ts`, `e2e/home.spec.ts`, `e2e/parenting-spiritual.spec.ts` (+ `helpers-*.ts`).
@@ -42,4 +45,4 @@ The e2e web server runs Vite on port `E2E_PORT` (default 4017) with its own depe
 
 ## Not covered automatically
 Real phones, Safari/WebKit, the phone share sheet, the microphone (voice dictation), Open Food Facts and the world
-gold price (mocked in Finance tests), the "new version" prompt after a real deploy, installing to a home screen.
+gold price (blocked; mocked where a test needs an answer), the "new version" prompt after a real deploy, installing to a home screen.
