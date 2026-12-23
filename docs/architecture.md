@@ -1,38 +1,49 @@
 # Architecture notes
 
 ## Features (routes)
+Grouped by module (`layout/navItems.ts`). One line per page; the page itself shows the details.
+
 | Route | Folder | What it does |
 | --- | --- | --- |
-| `/` | `features/home` | Module picker: pick a module, continue where you left off |
-| `/dashboard` | `features/dashboard` | Welcome screen (no profile) or daily overview: calories ring, today's workout, weight, 7-day calories, drink-water reminder, today's menu |
-| `/diary` | `features/diary` | Food log per meal and date, copy from previous day, drink-water reminder, exercise summary |
-| `/lookup` | `features/lookup` | Calorie lookup: built-in DB, Open Food Facts search/barcode, custom foods, "time to burn it off" |
-| `/meal-plan` | `features/meal-plan` | 7-day plan generated from `data/mealTemplates.ts`, swap meal, log to diary, shopping list |
-| `/workouts` | `features/workouts` | Weekly plan from `lib/workoutGenerator.ts`, activity log + chart, exercise library |
-| `/weight` | `features/weight` | Weigh-ins, 7-day moving average chart, trend, goal progress, weekly averages (weeks with a period start are tagged) |
-| `/medicine` | `features/medicine` | Medicine guide: search + filters (symptom, group, ingredient, form, meal timing, availability, children, pregnancy), detail modal with dose/interactions, symptom → ingredient guides, care guides |
-| `/fasting` | `features/fasting` | Intermittent fasting timer (presets 12:12 … OMAD), past-fast log, 7-day summary (count, average, on target, streak, binge flags), OMAD / binge / late-period notices |
-| `/cycle` | `features/cycle` | Period log, month calendar (logged, estimated end, predicted), cycle day, next period, average cycle/period, ACOG/FIGO flags |
-| `/diet-guide` | `features/diet` | Diet guides from `data/dietGuides.ts` (water vs fat, plateau, IF, OMAD, water before meals, drinks, psyllium, protein milk, slimming herbs, late period) with topic chips and search |
-| `/journal` | `features/journal` | Journal page per day (`?date=`): mood + feelings, period Yes/No + flow + PMS symptoms, weight, writing prompts with voice typing, commitments, "Pray it" (night prayer filled with the answers), question settings |
-| `/journal/history` | `features/journal` | Calendar shared with Cycle (period days + moods), searchable list of pages, open commitments |
-| `/children` | `features/parenting` | Children list (add/edit/delete), per-child summary: stage, vaccines due, vitamin A / deworming, growth status |
-| `/development` | `features/parenting` | Stage picker 0–18 years: CDC milestones checklist (ticked per child), red flags, parenting guide (focus, daily life, tips, do & don't + why, sleep/screen/food) |
-| `/immunization` | `features/parenting` | IDAI 2024 vaccine schedule 0–18 years with per-dose status and dates; vitamin K, vitamin A rounds, deworming, iron, vitamin D, routine checks |
-| `/growth` | `features/parenting` | Measurements log, WHO chart with SD curves, z-score + Permenkes 2/2020 category, normal ranges table by age/sex |
-| `/bible` | `features/bible` | Bible reader (AYT · WEB-C · BSB), version switch keeps the verse, highlights in 5 colors, comments, notes list; "By topic" tab: verses per life situation (`data/verseTopics.ts`), searchable |
-| `/readings` | `features/readings` | Daily Mass readings for any date: liturgical day (Indonesian calendar), season, color, Year A/B/C + I/II, readings with text from the bundled Bibles (alternatives as chips, several Masses on Christmas/Easter/…), short reflection, next 7 days; saints of the day (memorials) with life story and what to imitate; "Saints" tab: all saints, searchable, by month |
-| `/prayers` | `features/prayers` | Catholic prayers in Indonesian, searchable, by category (rosary-only prayers have no chip; they are opened from the Rosary page). `personal` (Doa Pribadi) holds non-official personal prayers; `……` in their text renders as an empty answer box, and blank lines split stanzas |
-| `/rosary` | `features/rosary` | Rosary: today's mysteries by weekday, how to pray, painting + Bible link per mystery |
-| `/finance` | `features/finance` | Savings simulator: income × savings % with return, raise, inflation and years → balance, today's money, growth; chart; "if you save 10–50%" table; year by year; 50/30/20 budget; emergency-fund link |
-| `/finance/emergency` | `features/finance` | Emergency fund: recommended months (3 / 6 / 12) or custom, target, progress, months to full, where to keep it (cash at home / bank / money market) |
-| `/finance/invest` | `features/finance` | Invest (tabs `?tab=`): My plan (sum + top-up split by Conservative / Moderate / Aggressive / own split, three scenarios `?scenario=`, all profiles compared, split of all profiles, steps per part), My investments (holdings vs plan), Past 10 years (Rp 10 juta in gold / IHSG / deposit / USD / cash, yearly table, lessons, 2027–2036 outlook), Instruments, Apps, How to start |
-| `/finance/gold` | `features/finance` | Gold purchases (digital / physical) with total grams, average price, value at a hand-entered buyback price, gain/loss |
-| `/home/electricity` | `features/home-electricity` | Electricity cost per appliance (minutes a day or kWh measured by a smart plug) at the chosen PLN tariff: per day / month / year / one use, totals, plug check (80% rule), low-reading hint, example water heater |
-| `/finance/guide` | `features/finance` | Finance guides from `data/financeGuides.ts` (Indonesia outlook, cash at home, emergency fund, savings rate, where to save, gold, digital vs physical gold, scams, plus the investing articles) with topic chips and search |
-| `/bmi` | `features/bmi` | Stand-alone BMI calculator (no profile needed): adult Asia-Pacific + WHO class, healthy weight range; child mode uses WHO BMI-for-age (`lib/growth.ts`) |
-| `/profile` | `features/profile` | Body stats, goal, diet & training preferences, live targets preview |
-| `/settings` | `features/settings` | Back up now, restore (replace only, safety copy, Undo), storage use + move to IndexedDB, appearance, sample data, delete all, app version |
+| `/` | `features/home` | Module picker + "Continue where you left off" |
+| **Fitness** | | |
+| `/dashboard` | `features/dashboard` | Welcome (no profile) or today's overview: calories, workout, weight, menu |
+| `/workouts` | `features/workouts` | Weekly plan (`lib/workoutGenerator.ts`), activity log + chart, exercise library |
+| `/weight` | `features/weight` | Weigh-ins, 7-day moving average, goal progress; weeks with a period start are tagged |
+| `/profile` | `features/profile` | Body stats, goal, diet & training preferences, live targets |
+| `/bmi` | `features/bmi` | BMI without a profile: adult Asia-Pacific + WHO; child mode = WHO BMI-for-age (`lib/growth.ts`) |
+| **Food & Diet** | | |
+| `/diary` | `features/diary` | Food log per meal and date, copy previous day, exercise summary |
+| `/lookup` | `features/lookup` | Built-in foods, Open Food Facts search/barcode, custom foods, "time to burn it off" |
+| `/meal-plan` | `features/meal-plan` | 7-day plan from `data/mealTemplates.ts`, swap, log to diary, shopping list |
+| `/fasting` | `features/fasting` | Fasting timer (12:12 … OMAD), log, 7-day summary, OMAD / binge / late-period notices |
+| `/diet-guide` | `features/diet` | Guides from `data/dietGuides.ts` with topic chips and search |
+| **Health** | | |
+| `/cycle` | `features/cycle` | Period log, month calendar with predictions, averages, ACOG/FIGO flags |
+| `/medicine` | `features/medicine` | Medicine search + filters, detail modal (dose, interactions), symptom and care guides |
+| **Journal** | | |
+| `/journal` | `features/journal` | Page per day (`?date=`): mood, period, weight, prompts with voice typing, commitments, "Pray it" |
+| `/journal/history` | `features/journal` | Calendar shared with Cycle, searchable pages, open commitments |
+| **Parenting** | | |
+| `/children` | `features/parenting` | Children list, per-child summary (stage, vaccines due, vitamin A / deworming, growth) |
+| `/development` | `features/parenting` | Stage 0–18 y: CDC milestones per child, red flags, parenting guide |
+| `/immunization` | `features/parenting` | IDAI 2024 schedule with per-dose status; vitamin K / A / D, deworming, iron, checks |
+| `/growth` | `features/parenting` | Measurements, WHO chart with SD curves, z-score + Permenkes 2/2020 category |
+| **Spiritual Guide** | | |
+| `/bible` | `features/bible` | Reader (AYT · WEB-C · BSB), highlights, comments, notes; "By topic" tab (`data/verseTopics.ts`) |
+| `/readings` | `features/readings` | Mass readings for any date, reflection, next 7 days; saints of the day; "Saints" tab |
+| `/prayers` | `features/prayers` | Indonesian prayers by category; rosary-only prayers open from Rosary. `personal` prayers: `……` = answer box, blank line = new stanza |
+| `/rosary` | `features/rosary` | Today's mysteries, how to pray, painting + Bible link per mystery |
+| **Finance** | | |
+| `/finance` | `features/finance` | Savings simulator (return, raise, inflation), chart, 10–50% table, 50/30/20 budget |
+| `/finance/emergency` | `features/finance` | Emergency fund: 3 / 6 / 12 months or custom, progress, where to keep it |
+| `/finance/invest` | `features/finance` | Tabs (`?tab=`): My plan (`?scenario=`), My investments, Past 10 years, Instruments, Apps, How to start |
+| `/finance/gold` | `features/finance` | Gold purchases: grams, average price, value at a hand-entered buyback price |
+| `/finance/guide` | `features/finance` | Guides from `data/financeGuides.ts` with topic chips and search |
+| **Home** | | |
+| `/home/electricity` | `features/home-electricity` | Cost per appliance at the chosen PLN tariff, totals, plug check (80% rule) |
+| **No module** | | |
+| `/settings` | `features/settings` | Backup, restore (replace only, safety copy, Undo), storage + move to IndexedDB, appearance, sample data, delete all |
 
 ## Navigation
 - `/` is the module picker (`features/home/ModulePickerPage.tsx`): one card per module, plus "Continue where you
@@ -187,7 +198,7 @@ plus the user's excluded keywords.
 
 ## Colors & UI conventions
 - Module accents: each module has a color (Fitness emerald, Food & Diet orange, Health pink, Journal amber,
-  Parenting sky, Spiritual violet, Finance teal → gold). `AppLayout` sets `data-accent="<group id>"` on `<html>`; `index.css` remaps the whole
+  Parenting sky, Spiritual violet, Finance teal, Home indigo; each gradient ends in a second color, e.g. Finance teal → gold). `AppLayout` sets `data-accent="<group id>"` on `<html>`; `index.css` remaps the whole
   `brand-*` scale (plus `brand-ink`, `--grad-from/--grad-to`) under it, light and dark. So `brand-*` classes and
   `COLORS.brand*` always mean "this module's color". Sidebar groups and header group pills set their own `data-accent`.
   White text only on `brand-700`/`-800` (≥ 4.5:1 in every accent). Gradients (`bg-accent-gradient`) are for icons
@@ -197,6 +208,7 @@ plus the user's excluded keywords.
   danger, amber = warning, emerald = good, growth-chart curves (`GROWTH_COLORS`).
 - Type: `font-display` (Plus Jakarta Sans) for page/card titles and big numbers; Inter for body text.
 - `PageHeader` shows the page's nav icon automatically (from `findItemByPath`).
+- Forms: `Field isGroup` for option-button rows (Segmented), so the label does not rename the first button.
 - Form modals: footer is always `ModalActions` (Back / Delete on the left in red with a trash icon, then Cancel and
   the primary Save on the right). Read-only modals have no Save.
 - Phone keyboard: bottom-pinned bars (bottom nav, Profile save bar) hide while `useKeyboardOpen()` is true (a focused
@@ -228,7 +240,6 @@ Food names and serving labels are Indonesian; ids are stable English slugs (sear
   `downloadSafetyCopy`, per-device `fitplan:backup` (`lastBackupAt`, `fingerprint`, `lastPromptDay`) and `shouldRemind`.
   `features/backup/BackupReminder.tsx` (rendered by `AppLayout`) shows at most once a day, only when the data fingerprint
   (Bible reading position excluded) differs from the last backup.
-- Forms: `Field isGroup` for option-button rows (Segmented), so the label does not rename the first button.
 
 ## Spiritual guide (Catholic)
 - Bible texts: `public/bible/<version>/<BOOK>.json` (`{ "chapter": [[verse, text], ...] }`), fetched per book on demand
