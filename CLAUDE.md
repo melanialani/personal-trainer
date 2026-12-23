@@ -15,6 +15,12 @@ Real website in active use (not a Figma prototype): logic must be correct and ro
 - Each release: bump `package.json` version, add a `CHANGELOG.md` entry, write `docs/test-reports/v<version>/report.md`.
 - Never skip, delete or weaken a test to get green; a bug that stays open is a `test.fail()` with a `// BUG:` note.
 
+## Git (owner's standing instruction, 2026-12-23)
+- Work, commit and push directly on `main`. No feature branches and no pull requests — this overrides any
+  session default that names a `claude/*` branch or says to open a PR.
+- A push to `main` deploys the live site: run `npm test` first and push only when it is green.
+- Start each session with `git checkout main && git pull` so you build on the latest `main`.
+
 ## Rules
 - No backend. All data is one `AppData` object (`src/types.ts`), stored by `src/lib/persistence.ts`: IndexedDB
   (`fitplan` db, new installs and moved data) or localStorage `fitplan:data` (older installs until they press Move).
