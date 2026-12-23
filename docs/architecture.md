@@ -45,6 +45,22 @@ Grouped by module (`layout/navItems.ts`). One line per page; the page itself sho
 | **No module** | | |
 | `/settings` | `features/settings` | Backup, restore (replace only, safety copy, Undo), storage + move to IndexedDB, appearance, sample data, delete all |
 
+## Code conventions
+- Data access: only `useAppData()` (`update`, `upsert`, `remove`) from `src/store/AppDataContext.tsx`.
+- Confirmations: `useConfirmDelete()` / `useConfirm()`; never `window.confirm()`. Modals: `shared/components/Modal`
+  (no outside-click / Escape close); form modal footers use `ModalActions`.
+- Reuse before writing: shared components in `src/shared/components`; food UI in `src/features/foods` (FoodPicker,
+  FoodRow, ServingForm, AddFoodModal); generic helpers `lib/math` (round, clamp, sum, average), `lib/format`
+  (display strings, pluralize), `lib/date`; shared hooks in `src/shared/hooks` (`useProfile`, `useBodyWeightKg`, …);
+  JS/chart colors in `src/shared/theme.ts`.
+- Calculations in `src/lib` (calc, mealPlanGenerator, workoutGenerator); UI files hold no formulas.
+- Static datasets in `src/data`, one file per dataset. Meal templates must only reference existing food ids.
+- Pages: lazy-loaded via `layout/lazyPage.ts` in `App.tsx` (see Loading & offline). PWA keeps
+  `registerType: 'prompt'` so an update never reloads while the user types.
+- Online food search: Open Food Facts (`src/lib/openFoodFacts.ts`), search only on submit (rate limit ~10 req/min).
+- Liturgical keys in `lib/liturgicalCalendar.ts` must match the lectionary keys; reading text always comes from the
+  bundled Bibles (see Spiritual guide).
+
 ## Navigation
 - `/` is the module picker (`features/home/ModulePickerPage.tsx`): one card per module, plus "Continue where you
   left off". The Fitness dashboard lives at `/dashboard`. Unknown routes redirect to `/`.
@@ -225,6 +241,10 @@ plus the user's excluded keywords.
 Food names and serving labels are Indonesian; ids are stable English slugs (searchable). Categories stay English (UI).
 
 ## Storage & backup
+- Per-device state (not in backups): `fitplan:theme`, `fitplan:nav`, `fitplan:storage`, `fitplan:backup`,
+  `fitplan:goldSpot`. Never rename `fitplan:*` keys, the IndexedDB name or the backup app id `fitplan`.
+- New `AppData` field: default in `normalizeData` (`lib/storage.ts`) and add it to `src/test/fullData.ts`; bump
+  `SCHEMA_VERSION` when a change needs more than a default. Restore replaces all data (no merge).
 - `lib/persistence.ts` reads/writes the whole `AppData` as JSON text. Mode per device in localStorage `fitplan:storage`:
   `indexeddb` (db `fitplan`, store `kv`, key `data`) or absent = localStorage `fitplan:data`. New installs use IndexedDB
   (falls back to localStorage when unavailable). Moving (`migrateToIndexedDb`) writes, reads back, compares, then flips the
